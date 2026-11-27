@@ -6,7 +6,7 @@ Here and below, write $P_k(x)=(k-2)x(x-1)/2+x$. The proof for $m\ge66$ is formal
 
 The four small dimensions also have only finitely many possible exceptions. Every $n$ through one billion was checked in each. The [dimension-three proof](dimension-three.md) derives an asymptotic count of ordinary representations from an exact three-square identity.
 
-A separate prediction in Sun’s paper concerns the first positive integer with exactly $k$ square–pentagonal–hexagonal representations. The [first-occurrence proof](ratio.md) shows that its ratio to $k^2$ has lower limit zero along attained counts. It includes a concrete violation of the earlier empirical lower bound and uses only modular counting.
+A separate prediction in Sun’s paper concerns the first positive integer with exactly $k$ square–pentagonal–hexagonal representations. The [first-occurrence proof](ratio.md) shows that its ratio to $k^2$ has lower limit zero along attained counts. A [complete Lean formalization](FirstOccurrence.lean) verifies the infinite disproof. The note also includes two concrete violations of the earlier empirical lower bound.
 
 ## A uniform proof for every $m\ge66$
 

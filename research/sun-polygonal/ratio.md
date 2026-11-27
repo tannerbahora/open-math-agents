@@ -4,6 +4,8 @@ Write $F(x,y,z)=x^2+y(3y-1)/2+z(2z-1)$ and let $a(n)$ count the triples of nonne
 $$\liminf_{\substack{k\to\infty\\ k\ \mathrm{occurs}}}\frac{s(k)}{k^2}=0.$$
 In particular, if every positive $k$ occurs, the conjectured positive limit of $s(k)/k^2$ is impossible. The argument does not settle whether every $k$ occurs. Sun proposed a limit between $0.9$ and $1.2$ in his published paper. The OEIS entry specifies a limit between $1.1$ and $1.2$. [Sun, *On universal sums of polygonal numbers*, Remark 1.4(c)](https://arxiv.org/abs/0905.0635) · [OEIS A165141](https://oeis.org/A165141)
 
+The [complete Lean proof](FirstOccurrence.lean) verifies the infinite assertion for ordinary polygonal indices. Its theorem `arbitrarily_small` gives, for every real $\varepsilon>0$ and cutoff $K$, an attained count $k>K$ with $s(k)/k^2<\varepsilon$. The theorem `no_positive_limit_on_attained` rules out every positive limiting value even when the limit is restricted to counts that occur. Lean 4.36 with Mathlib checked these results with only `propext`, `Classical.choice`, and `Quot.sound`. The finite examples below are separate numerical checks.
+
 ## Counting one residue class
 
 For every prime $p\ge5$, precisely $p(p+1)$ triples modulo $p$ satisfy $4F(x,y,z)+1\equiv0\pmod p$. To see this, put
@@ -12,6 +14,8 @@ The matrix of the linear part has determinant $72$. The map permutes the triples
 $$u^2+v^2+w^2=12F(x,y,z)+2=3(4F(x,y,z)+1)-1.$$
 It suffices to count the representations of $-1$ by three squares over $\mathbb F_p$. Write $\chi$ for the quadratic character, extended by $\chi(0)=0$, and $\eta=\chi(-1)$. For $t\ne0$ there are $p-\eta$ pairs with $u^2+v^2=t$. Indeed $\sum_u\chi(u^2-t)=-1$ since $(u-v)(u+v)=t$ has $p-1$ solutions. For $t=0$ there are $p+(p-1)\eta$ pairs. In the sum over $w$ with $t=-1-w^2$, exactly $1+\eta$ choices give $t=0$. The total is
 $$p(p-\eta)+(1+\eta)p\eta=p^2+p.$$
+
+The Lean proof gives another exact count. Choose $a,b\in\mathbb F_p$ with $a^2+b^2=-1$. The invertible map $(u,v,w)\mapsto(r,s,t)=(au+bv,\ w+bu-av,\ w-bu+av)$ turns the three-square equation into $st=r^2-1$. When $s\ne0$, the pair $(s,r)$ determines $t$, giving $p(p-1)$ triples. When $s=0$, one has $r=1$ or $-1$, with $t$ free, giving $2p$ more.
 
 Let $M$ be the product of the primes from 5 through $B$. By the Chinese remainder theorem the box $0\le x,y,z<M$ contains exactly
 $$R=\prod_{p\mid M}p(p+1)=M^2\prod_{p\mid M}(1+1/p)$$
