@@ -64,3 +64,40 @@ python -I verify_cases.py --json | node audit_cases.cjs
 ```
 
 The first command lists the modulus and cutoff for each of the 59 dimensions. The second independently checks every residue and finite prefix. Both terminate with a nonzero exit status on a failed check.
+
+## The four remaining dimensions
+
+Two exhaustive programs verified the stronger three-term-plus-remainder claim for every $0\le n\le10^9$ at $m=3,4,5,6$. In each row the three terms have orders $m+1,m+2,m+3$ and the remainder ranges from 0 to $m-3$. At $m=3$ this is precisely the ordinary square, pentagonal and hexagonal problem.
+
+| $m$ | Largest first index ever needed | First $n$ attaining it | Witness $(x,y,z,r)$ |
+| --- | ---: | ---: | --- |
+| 3 | 80 | 818,399,460 | $(80,10625,18015,0)$ |
+| 4 | 42 | 691,691,158 | $(42,8045,14997,1)$ |
+| 5 | 32 | 737,306,401 | $(32,6551,14492,1)$ |
+| 6 | 26 | 821,046,786 | $(26,10482,11850,2)$ |
+
+The first program enumerates every sum of the second and third terms, incorporates the optional units, and finds the least admissible first index for each target. The second uses a separate implementation, 64-bit tiles, and the four displayed bounds. It applies the optional units together with the first term and checks every integer again. Sun’s published Remark 1.6 reported checks through $3\cdot10^7$ for $m=3$ and $10^6$ for $4\le m\le10$. [Sun, *On universal sums of polygonal numbers*, 2015](https://arxiv.org/abs/0905.0635)
+
+```sh
+node check_small.cjs 1000000000
+csc /optimize+ /out:AuditSmall.exe AuditSmall.cs
+./AuditSmall.exe 1000000000
+```
+
+### Local solubility for every modulus
+
+In fact the first three terms alone, without a remainder, represent every residue class modulo every modulus for every fixed $m\ge3$. Write $A=k-2$, so $P_k(x)=[Ax^2+(2-A)x]/2$. At the prime 2 one of the three consecutive $A$ is odd. Substitution of $x=2u$ gives $2Au^2+(2-A)u$. Its values at $u,v$ differ by $u-v$ times an odd factor. It permutes the residues modulo every power of 2, and gives a solution over $\mathbb Z_2$.
+
+At an odd prime $p$ dividing one of the three $A$, that summand reduces to $x$ with derivative 1 modulo $p$. Otherwise complete the square in each summand over $\mathbb F_p$. Fix the third translated coordinate at 1, so its derivative is nonzero. The other two squares can attain any needed residual value $b$. Indeed the sets $\{a u^2\}$ and $\{b-a' v^2\}$ both have $(p+1)/2$ elements of $\mathbb F_p$ and must intersect. In both cases the unit derivative lifts the solution to $\mathbb Z_p$ by Hensel’s lemma. Chinese remaindering the coordinates gives nonnegative representatives for any prescribed modulus $M$; fixing coordinates modulo $2M$ always preserves the polygonal values modulo $M$.
+
+### Only finitely many possible exceptions at $m=4,5,6$
+
+Apply the real-and-congruence strong approximation theorem for quadratic forms to these local solutions. For $m=5,6$, let $A_i=m+i-2$ for $1\le i\le m$, $D=\operatorname{lcm}(A_1,\ldots,A_m)$, and $Y_i=2A_i x_i-(A_i-2)$. Completing the squares transforms the representation into
+$$\sum_i (D/A_i)Y_i^2=8Dn+\sum_i (D/A_i)(A_i-2)^2.$$
+Require $Y_i\equiv 2-A_i\pmod {2A_i}$. The preceding local proof works at every prime using the first three terms and putting the others at index zero.
+
+At $m=4$, the normalized identity
+$$5(6x-1)^2+15(4y-1)^2+3(10z-3)^2+40(3w-1)^2=120n+87$$
+has an odd target for every $n$, as required by the four-variable version of the theorem. Impose the four indicated congruences modulo $6,4,10,3$. At the bad primes 2, 3 and 5 the congruences respectively force the first coordinate odd, the first coordinate a unit modulo 3, and the third coordinate a unit modulo 5. In particular the gradient at 3 and 5 has a unit component even if the target has high valuation at 3.
+
+In each dimension, take the least common multiple $L$ of the coordinate moduli. For each prime dividing $L$, fix a local solution and its coordinate residues modulo the full prime power dividing $L$. The Chinese remainder theorem combines these into one vector modulo $L$. There are finitely many such vectors. Fix a real ball on the unit quadric contained strictly in the positive orthant. Sardari’s Theorem 1.2 produces an integral point in the required class whose normalized direction lies in this ball for every sufficiently large target. The positive coordinates then recover nonnegative polygonal indices. This proves eventual representation at $m=4,5,6$. The argument gives no numerical cutoff here, so there may still be an untested finite gap above $10^9$. Dimension three is outside the theorem. [Sardari, *Optimal strong approximation for quadratic forms*, Theorem 1.2](https://arxiv.org/pdf/1510.00462)
