@@ -283,6 +283,90 @@ theorem sparse_six (m : ℕ) (hm : weight m ≤ 6) (hg : Nat.digits 3 (4^m) ⊆ 
   · have bad := hg (hit_mem h)
     simp at bad
 
+/-- Normalised value of (2^(3^j) + 1) / 3^(j+1), as an integer. -/
+def oddUnit : ℕ → ℤ
+  | 0 => 1
+  | j+1 => let a := (3:ℤ)^j; let u := oddUnit j
+           u + 3^(j+1)*u^2*(a*u-1)
+
+lemma odd_expand (j : ℕ) : (2:ℤ)^(3^j)+1 = (3:ℤ)^(j+1)*oddUnit j := by
+  induction j with
+  | zero => decide
+  | succ j ih =>
+    have value : (2:ℤ)^(3^j) = 3*(3:ℤ)^j*oddUnit j-1 := by
+      rw [pow_succ'] at ih
+      linarith
+    rw [show (3:ℕ)^(j+1) = 3^j*3 by rw [pow_succ], pow_mul, value]
+    simp only [oddUnit, pow_succ]
+    ring
+
+lemma odd_stable {j : ℕ} (hj : 4 ≤ j) : oddUnit j ≡ oddUnit 4 [ZMOD 243] := by
+  induction j, hj using Nat.le_induction with
+  | base => rfl
+  | succ j hj ih =>
+    have hd : (243:ℕ) ∣ 3^(j+1) := pow_dvd_pow 3 (show 5 ≤ j+1 by omega)
+    have hz : (243:ℤ) ∣ (3:ℤ)^(j+1) := by exact_mod_cast hd
+    have z : (3:ℤ)^(j+1)*(oddUnit j)^2*((3:ℤ)^j*oddUnit j-1) ≡ 0 [ZMOD 243] :=
+      Int.modEq_zero_iff_dvd.mpr (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left hz _) _)
+    simpa only [oddUnit, Int.add_zero] using ih.add z
+
+/-- In 2^(3^j-1), the digit at j+5 is 2 for every j ≥ 4. -/
+theorem repunit_position (j : ℕ) (hj : 4 ≤ j) : digit (2^(3^j-1)) (j+5) = 2 := by
+  let Y : ℕ := 2^(3^j-1)
+  let P : ℕ := 3^(j+1)
+  have hp : 0 < P := by dsimp [P]; positivity
+  have hpz : 0 < (P:ℤ) := by exact_mod_cast hp
+  have h3 : 0 < (3:ℕ)^j := by positivity
+  have split : (3:ℕ)^j-1+1=3^j := by omega
+  have eqY : (2:ℤ)^(3^j)=2*(Y:ℤ) := by
+    calc
+      (2:ℤ)^(3^j) = 2^(3^j-1+1) := by rw [split]
+      _ = 2*(Y:ℤ) := by simp [Y,pow_succ,mul_comm]
+  have val : 2*(Y:ℤ)+1 = (P:ℤ)*oddUnit j := by
+    simpa only [P,Nat.cast_pow,Nat.cast_ofNat,eqY] using odd_expand j
+  have divmod : (↑(Y%P):ℤ)+(P:ℤ)*(↑(Y/P):ℤ)=(Y:ℤ) := by exact_mod_cast Nat.mod_add_div Y P
+  have remainder : (↑(Y%P):ℤ)<(P:ℤ) := by exact_mod_cast Nat.mod_lt Y hp
+  have prod : (P:ℤ)*(oddUnit j-2*(↑(Y/P):ℤ)) = 2*(↑(Y%P):ℤ)+1 := by linarith
+  have lower : 0 < (P:ℤ)*(oddUnit j-2*(↑(Y/P):ℤ)) := by rw [prod]; positivity
+  have upper : (P:ℤ)*(oddUnit j-2*(↑(Y/P):ℤ)) < P*2 := by rw [prod]; omega
+  have lo := (mul_pos_iff_of_pos_left hpz).mp lower
+  have hi : oddUnit j-2*(↑(Y/P):ℤ) < 2 := by
+    by_contra! hh
+    exact (not_le_of_gt upper) (mul_le_mul_of_nonneg_left hh hpz.le)
+  have norm : oddUnit j = 2*(↑(Y/P):ℤ)+1 := by omega
+  have stable : oddUnit j ≡ 397 [ZMOD 243] := (odd_stable hj).trans (by decide)
+  change oddUnit j % 243 = 154 at stable
+  have tail : Y/P ≡ 198 [MOD 3^(4+1)] := by
+    change Y/P % 243 = 198
+    omega
+  have hit : digit (Y/P) 4 = 2 := (digit_congr tail).trans (by decide)
+  exact (digit_of_block Y (j+1) 4).symm.trans hit
+
+/-- The three familiar examples exhaust the exponents of the form 3^j-1. -/
+theorem repunit_iff (j : ℕ) : Nat.digits 3 (2^(3^j-1)) ⊆ [0,1] ↔ j ≤ 2 := by
+  constructor
+  · intro good
+    by_contra! larger
+    by_cases h : j = 3
+    · subst j
+      have mem := hit_mem (n:=2^(3^3-1)) ⟨10, by decide⟩
+      have bad := good mem
+      simp at bad
+    · have mem := hit_mem ⟨j+5, repunit_position j (by omega)⟩
+      have bad := good mem
+      simp at bad
+  · intro h
+    interval_cases j <;> decide
+
 end Ternary406
 
-theorem OMA.solution : OMA.R_Erdos406_erdos_406_R1.H1 := Ternary406.sparse_six
+theorem OMA.solution : OMA.R_Erdos406_erdos_406_R1.H1 := by
+  intro m h good
+  rcases h with sparse | ⟨j, hj⟩
+  · exact Ternary406.sparse_six m sparse good
+  · have eqn : 3^j-1 = 2*m := by omega
+    have digits : Nat.digits 3 (2^(3^j-1)) ⊆ [0,1] := by
+      rw [eqn, pow_mul]
+      exact good
+    have small := (Ternary406.repunit_iff j).mp digits
+    interval_cases j <;> norm_num at hj <;> omega
