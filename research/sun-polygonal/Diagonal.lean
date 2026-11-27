@@ -1,9 +1,9 @@
 import Mathlib
 
-/-! Sun’s diagonal polygonal-number conjecture for every m ≥ 13.
+/-! Sun’s diagonal polygonal-number conjecture for every m ≥ 12.
 The catalogue uses ordinary polygonal numbers, with all indices nonnegative.
 The large-order argument is shared with the submitted reduction's third step.
-For 13 ≤ m ≤ 65, the kernel checks finite prefix and residue certificates. -/
+For 12 ≤ m ≤ 65, the kernel checks finite prefix and residue certificates. -/
 
 namespace OeisA160324
 def polygonalNumber (k x : ℕ) : ℕ := (k - 2) * (x * (x - 1) / 2) + x
@@ -354,7 +354,7 @@ lemma weighted_four_squares (t : ℕ) :
   obtain ⟨y,z,e⟩ := equal_parity_pair b c (by omega)
   exact ⟨a,d,y,z,by omega⟩
 
-/-- A bounded prefix and two free polygonal orders suffice for these four rows. -/
+/-- A bounded prefix and two free polygonal orders suffice for these five rows. -/
 def twoFreeCertificate (m k c s u : ℕ) : Bool :=
   (reachableWith 20000 16 (m+1) m == 2^20000-1) &&
     (List.range k).all (fun r => (List.range 31).any (fun x => (List.range 31).any (fun y =>
@@ -391,6 +391,21 @@ lemma two_free_order (m k c s u : ℕ) (hk : 0 < k)
   have hblock := block q x y
   convert hblock using 1
   omega
+
+lemma block12 (t h i : ℕ) :
+    represents 13 12 (24+60*t+polygonalNumber 16 h+polygonalNumber 17 i) := by
+  obtain ⟨w,x,y,z, ht⟩ := weighted_four_squares t
+  refine ⟨[4*y, 2*z+1, 2*w+1, h, i, 2*y+1, 2*w, x+2, 3*z, 2*x, z+1, x], rfl, ?_⟩
+  rw [← ht]
+  dsimp only [value]
+  nlinarith only [twice_polygon 13 (2*w+1), twice_polygon 17 (2*w), twice_polygon 18 (x+2),
+    twice_polygon 20 (2*x), twice_polygon 22 (x), twice_polygon 11 (4*y),
+    twice_polygon 16 (2*y+1), twice_polygon 12 (2*z+1), twice_polygon 19 (3*z),
+    twice_polygon 21 (z+1)]
+
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 0 in
+lemma certificate12 : twoFreeCertificate 12 60 24 16 17 = true := by decide +kernel
 
 lemma block13 (t h i : ℕ) :
     represents 14 13 (5+72*t+polygonalNumber 24 h+polygonalNumber 25 i) := by
@@ -454,13 +469,14 @@ set_option maxRecDepth 4096 in
 set_option maxHeartbeats 0 in
 lemma certificate16 : twoFreeCertificate 16 74 7 26 31 = true := by decide +kernel
 
-/-- Universality with ordinary nonnegative indices for every dimension from 13 onward. -/
-theorem universal_from_thirteen (m : ℕ) (hm : 13 ≤ m) (n : ℕ) :
+/-- Universality with ordinary nonnegative indices for every dimension from 12 onward. -/
+theorem universal_from_twelve (m : ℕ) (hm : 12 ≤ m) (n : ℕ) :
     ∃ x : Fin m → ℕ, n = ∑ i : Fin m, polygonalNumber (m+(i:ℕ)+1) (x i) := by
   apply to_catalog
   by_cases hlow : m < 17
-  · have options : m=13 ∨ m=14 ∨ m=15 ∨ m=16 := by omega
-    rcases options with rfl | rfl | rfl | rfl
+  · have options : m=12 ∨ m=13 ∨ m=14 ∨ m=15 ∨ m=16 := by omega
+    rcases options with rfl | rfl | rfl | rfl | rfl
+    · exact two_free_order 12 60 _ _ _ (by decide) block12 certificate12 n
     · exact two_free_order 13 72 _ _ _ (by decide) block13 certificate13 n
     · exact two_free_order 14 96 _ _ _ (by decide) block14 certificate14 n
     · exact two_free_order 15 68 _ _ _ (by decide) block15 certificate15 n
@@ -473,4 +489,4 @@ theorem universal_from_thirteen (m : ℕ) (hm : 13 ≤ m) (n : ℕ) :
 
 end SunPolygonal
 
-#print axioms SunPolygonal.universal_from_thirteen
+#print axioms SunPolygonal.universal_from_twelve
