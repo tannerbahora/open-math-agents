@@ -303,7 +303,64 @@ theorem separated_powers (a b : ℕ) (ha : 1 ≤ a) (hb : a+2 ≤ b) :
   exact (digit_of_block (4^(3^a)) (a+1) 1).symm.trans (same.trans (by decide))
 
 
+/-- A period of 3 modulo 4^k fixes a ternary digit of the inverse of 4^k. -/
+lemma negative_offset_at (k i : ℕ) (hk : 0 < k) (euler : 3^(i+1) ≡ 1 [MOD 4^k])
+    (m : ℕ) (h : 3^i ∣ m+k) : digit (4^m) i = 2 := by
+  let D : ℕ := 4^k
+  have hd : 4 ≤ D := Nat.pow_le_pow_right (by decide : 0 < 4) (show 1 ≤ k by omega)
+  have cop : Nat.Coprime 3 D := (show Nat.Coprime 3 4 by decide).pow_right k
+  let P : ℕ := 3^i
+  let M : ℕ := 3^(i+1)
+  have hp : 0 < P := by dsimp [P]; positivity
+  have hm : M = 3*P := by dsimp [M,P]; rw [pow_succ']
+  change M ≡ 1 [MOD D] at euler
+  have dm : D ∣ M-1 := (Nat.modEq_iff_dvd' (show 1 ≤ M by omega)).mp euler.symm
+  obtain ⟨c,hc⟩ := dm
+  have bound : 3*c ≤ D*c := Nat.mul_le_mul_right c (by omega)
+  have modulus : M = 1+D*c := by omega
+  have hcpos : 0 < c := by
+    by_contra! hh
+    have cz : c=0 := by omega
+    simp [cz] at modulus
+    omega
+  have hcP : c ≤ P := by omega
+  let x := M-c
+  have hx : 2*P ≤ x ∧ x < 3*P := by dsimp [x]; omega
+  have hxval : digit x i = 2 := by
+    have low : 2 ≤ x/P := (Nat.le_div_iff_mul_le hp).mpr hx.1
+    have high : x/P < 3 := (Nat.div_lt_iff_lt_mul hp).mpr hx.2
+    have eq : x/P = 2 := by omega
+    exact congrArg (fun z : ℕ => z%3) eq
+  have relation : D*x = 1+M*(D-1) := by
+    have xeq : x+c=M := by dsimp [x]; omega
+    have deq : D-1+1=D := by omega
+    have u := congrArg (fun z : ℕ => D*z) xeq
+    have v := congrArg (fun z : ℕ => M*z) deq
+    change D*(x+c) = D*M at u
+    change M*(D-1+1) = M*D at v
+    nlinarith
+  have inv : D*x ≡ 1 [MOD M] := by rw [relation]; simp [Nat.ModEq]
+  obtain ⟨t, ht⟩ := h
+  have power : D*4^m ≡ 1 [MOD M] := by
+    have p := periodic i 0 t
+    rw [Nat.zero_add, pow_zero] at p
+    rw [show D*4^m = 4^(m+k) by dsimp [D]; rw [pow_add, Nat.mul_comm], ht]
+    exact p
+  have cm : Nat.Coprime M D := cop.pow_left (i+1)
+  exact (digit_congr (Nat.ModEq.cancel_left_of_coprime cm (power.trans inv.symm))).trans hxval
+
+/-- If 3^j divides m+k, every position i ≤ j with phi(4^k) dividing i+1
+is a ternary digit 2 in 4^m, for all positive offsets k. -/
+theorem negative_offset (k j m : ℕ) (hk : 0 < k) (hm : 3^j ∣ m+k)
+    (i : ℕ) (hij : i ≤ j) (hi : Nat.totient (4^k) ∣ i+1) : digit (4^m) i = 2 := by
+  apply negative_offset_at k i hk _ m ((pow_dvd_pow 3 hij).trans hm)
+  obtain ⟨s,hs⟩ := hi
+  have cop : Nat.Coprime 3 (4^k) := (show Nat.Coprime 3 4 by decide).pow_right k
+  rw [hs, pow_mul]
+  simpa only [one_pow] using (Nat.ModEq.pow_totient cop).pow s
+
 end Ternary406
 
 #print axioms Ternary406.sparse_six
 #print axioms Ternary406.separated_powers
+#print axioms Ternary406.negative_offset

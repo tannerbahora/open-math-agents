@@ -6,7 +6,7 @@ Write $w(k)$ for the number of nonzero digits in the ternary expansion of $k$. T
 
 **Result.** Suppose $2^n$ omits 2 in base three and $n\notin\{0,2,8\}$. Then $n$ is even and both $w(n)\ge 11$ and $w(n/2)\ge 11$. This excludes infinitely many exponents of arbitrarily large magnitude. The number and positions of digits of the *value* $2^n$ are unrestricted by the hypothesis.
 
-Two exact integer programs below verify the result through weight ten for both $n$ and $n/2$. Lean separately verifies the unbounded statement through weight six for $n/2$ and proves an explicit example with two freely varying positions. Weight ten is a computational proof using the following argument and the two programs. A Lean proof through weight ten is still outstanding.
+Two exact integer programs below verify the result through weight ten for both $n$ and $n/2$. Lean separately verifies the unbounded statement through weight six for $n/2$ and proves the two-position example and the dense family below. Weight ten is a computational proof using the following argument and the two programs. A Lean proof through weight ten is still outstanding.
 
 ## How the unbounded positions are covered
 
@@ -29,6 +29,12 @@ Thus one finite calculation on the possible tails $t$ controls a block of output
 
 For a concrete infinite family, take any $a\ge1$ and $b\ge a+2$. Then $4^{3^a+3^b}$ has digit 2 exactly at position $a+2$ (it may also have other 2s). In fact $u_1=7=21_3$ and $u_a\equiv7\bmod9$ for every $a\ge1$. The term $3^b$ in the exponent cannot affect position $a+2$.
 
+## A family with arbitrarily many nonzero digits
+
+There is also a direct result for dense exponents. Fix a positive integer $k$, let $e=\varphi(4^k)$ (Euler's totient), and suppose $3^j\mid m+k$. In $4^m$, **every** digit at position $e-1,2e-1,3e-1,\ldots$ through position $j$ is a 2. This forces at least $\lfloor(j+1)/e\rfloor$ occurrences. The argument applies for every $k$, $j$, and nonnegative $m$ satisfying the divisibility condition. For example, $m=3^j-1$ has $j$ consecutive ternary 2s. Every odd position up to $j$ in the much larger integer $4^m$ is a 2.
+
+To see why, take a listed position $i$, write $D=4^k$ and $M=3^{i+1}$. Euler's theorem gives $M\equiv1\bmod D$. Write $M=1+Dc$ and $x=M-c$. Then $Dx=1+(D-1)M$ and $2M/3\le x<M$, since $D\ge4$. Thus the inverse of $D$ modulo $M$ has a 2 at position $i$. The divisibility $3^i\mid m+k$ also gives $4^{m+k}\equiv1\bmod M$. Cancelling $D$ shows that $4^m\equiv x\bmod M$, which fixes that digit. Lean checks the argument for all parameters in `negative_offset`.
+
 ## Verification
 
 Run each command in this directory with Python 3. The programs use only the standard library. A quick check is to substitute 4 for 10.
@@ -47,7 +53,7 @@ python audit_sparse.py --base -2 10
 
 Both programs used 192 ternary places for the modular calculations. The moving window can start arbitrarily far beyond position 192. The programs compute its coefficient independently, one by modular exponentiation, the other by the cubing recurrence.
 
-In a Lean 4 environment with Mathlib, run the command below. The proofs were checked with the stable Lean 4.36 environment. The finite checks for the six-digit theorem reduce inside the kernel. The axiom reports for the classification and the two-position example contain only the standard axioms `propext`, `Classical.choice`, and `Quot.sound`.
+In a Lean 4 environment with Mathlib, run the command below. The proofs were checked with the stable Lean 4.36 environment. The finite checks for the six-digit theorem reduce inside the kernel. The axiom reports for the classification, the two-position example and the dense family contain only the standard axioms `propext`, `Classical.choice`, and `Quot.sound`.
 
 ~~~sh
 lake env lean TernarySparse.lean
