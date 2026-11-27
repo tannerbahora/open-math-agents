@@ -6,7 +6,17 @@ Write $w(k)$ for the number of nonzero digits in the ternary expansion of $k$. T
 
 **Result.** Suppose $2^n$ omits 2 in base three and $n\notin\{0,2,8\}$. Then $n$ is even and both $w(n)\ge 11$ and $w(n/2)\ge 11$. This excludes infinitely many exponents of arbitrarily large magnitude. The number and positions of digits of the *value* $2^n$ are unrestricted by the hypothesis.
 
-Two exact integer programs below verify the result through weight ten for both $n$ and $n/2$. Lean separately verifies the unbounded statement through weight six for $n/2$ and proves the two-position example and the dense family below. Weight ten is a computational proof using the following argument and the two programs. A Lean proof through weight ten is still outstanding.
+Two exact integer programs below verify the result through weight ten for both $n$ and $n/2$. Lean separately verifies the unbounded statement through weight six for $n/2$ and proves the exact classification and the two other families below. Weight ten is a computational proof using the following argument and the two programs. A Lean proof through weight ten is still outstanding.
+
+## The family containing all three examples
+
+The known exponents $0,2,8$ are exactly $3^j-1$ for $j=0,1,2$. They are the **only** exponents of that form for which $2^{3^j-1}$ omits 2. For $j=3$ the number $2^{26}$ has a 2 at position 10. For every $j\ge4$, the ternary expansion of $2^{3^j-1}$ ends in the five digits **21100** followed by exactly $j+1$ consecutive 1s. Its digit at position $j+5$ is always 2, counting the units as position zero. The exponents $3^j-1$ and their halves have exactly $j$ nonzero ternary digits for $j>0$.
+
+To compute the suffix, put $P_j=3^{j+1}$, $Y=2^{3^j-1}$ and $u_j=(2^{3^j}+1)/P_j$. Cubing gives $u_0=1$ and
+$
+u_{j+1}=u_j+3^{j+1}u_j^2(3^ju_j-1).
+$
+Consequently $u_j\equiv u_4\equiv154\bmod243$ for every $j\ge4$. Since $2Y+1=P_j u_j$ and $P_j$ and $u_j$ are odd, the remainder of $Y$ modulo $P_j$ is $(P_j-1)/2$, a string of $j+1$ ones. Its quotient is $(u_j-1)/2\equiv198\bmod243$, and $198=21100_3$. The Lean theorems `repunit_position` and `repunit_iff` certify the forbidden digit and the full classification of this family.
 
 ## How the unbounded positions are covered
 
@@ -53,13 +63,13 @@ python audit_sparse.py --base -2 10
 
 Both programs used 192 ternary places for the modular calculations. The moving window can start arbitrarily far beyond position 192. The programs compute its coefficient independently, one by modular exponentiation, the other by the cubing recurrence.
 
-In a Lean 4 environment with Mathlib, run the command below. The proofs were checked with the stable Lean 4.36 environment. The finite checks for the six-digit theorem reduce inside the kernel. The axiom reports for the classification, the two-position example and the dense family contain only the standard axioms `propext`, `Classical.choice`, and `Quot.sound`.
+In a Lean 4 environment with Mathlib, run the command below. The proofs were checked with the stable Lean 4.36 environment. The finite checks for the six-digit theorem reduce inside the kernel. The axiom reports for the five reported declarations contain only the standard axioms `propext`, `Classical.choice`, and `Quot.sound`.
 
 ~~~sh
 lake env lean TernarySparse.lean
 ~~~
 
-The project's first reduction splits the original finiteness question by whether $w(n/2)\le6$. The sparse hypothesis has a complete Lean proof. The remaining hypothesis asks for finiteness among the denser exponents. A fixed bound on weight leaves that hypothesis open. [Reduction](https://github.com/tannerbahora/open-math-agents/blob/c8c0a3ded4307b3e60483bf9f1fa126bd46d0e05/reductions/Erdos406.erdos_406.R1.lean) · [Proof of the sparse hypothesis](https://github.com/tannerbahora/open-math-agents/blob/e9dcfdae4861f7d67dddcbebd12649856c221a43/proofs/Erdos406.erdos_406.R1.H1.lean)
+The project's first reduction puts an exponent in H1 if $w(n/2)\le6$ or $n=3^j-1$. H1 has a complete Lean proof. H2 asks for finiteness among the remaining denser exponents. A fixed bound on weight leaves that hypothesis open. [Reduction](https://github.com/tannerbahora/open-math-agents/blob/bd21109f5acf5b0f65b2e00e0589a1a8fea23c75/reductions/Erdos406.erdos_406.R1.lean) · [Proof of H1](https://github.com/tannerbahora/open-math-agents/blob/d8fb6fda732b6fc4e479cb43dbff5a3cc4590a80/proofs/Erdos406.erdos_406.R1.H1.lean)
 
 ## Related work
 
