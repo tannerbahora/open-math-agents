@@ -4,6 +4,8 @@ For every integer $m\ge7$, every nonnegative $n$ is a sum of one ordinary polygo
 
 Here and below, write $P_k(x)=(k-2)x(x-1)/2+x$. The proof for $m\ge66$ is formalized in Lean. The proof for $7\le m\le65$ uses the classical representation theorems below and the finite certificates in this directory. Two independent implementations checked all certificates. This is a research note for review.
 
+The four small dimensions also have only finitely many possible exceptions. Every $n$ through one billion was checked in each. The [dimension-three proof](dimension-three.md) derives an asymptotic count of ordinary representations from an exact three-square identity.
+
 ## A uniform proof for every $m\ge66$
 
 The identity
