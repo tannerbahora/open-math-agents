@@ -2,7 +2,7 @@
 
 For every integer $m\ge7$, every nonnegative $n$ is a sum of one ordinary polygonal number of each order $m+1,m+2,\ldots,2m$. Every index is a nonnegative integer. The argument leaves exactly four dimensions of the original question to settle, $m=3,4,5,6$. The stronger three-term-plus-remainder assertion remains open. Sun recorded both questions in [OEIS A160324](https://oeis.org/A160324).
 
-Here and below, write $P_k(x)=(k-2)x(x-1)/2+x$. Lean verifies every target in every dimension $m\ge11$ using Mathlib alone. For $7\le m\le10$, Lean checks the implication from two explicit classical ternary representation theorems, including all finite certificates. The four remaining open dimensions are $3,4,5,6$. [Standalone Lean proof](Diagonal.lean)
+Here and below, write $P_k(x)=(k-2)x(x-1)/2+x$. The complete standalone Lean theorem covers every target for every $m\ge7$. It includes a formal proof of Legendre’s three-square theorem for $7\le m\le10$. The four-square theorem in Mathlib suffices for $m\ge11$. [Standalone Lean proof](Diagonal.lean) · [Project submission for dimensions 7 through 65](https://github.com/GuillaumeBAUD-coder/open-math-agents/pull/16279)
 
 The four small dimensions also have only finitely many possible exceptions. Every $n$ through one billion was checked in each. The [dimension-three proof](dimension-three.md) derives an asymptotic count of ordinary representations from an exact three-square identity.
 
@@ -52,9 +52,21 @@ $108+P_{14}(h)+648\bigl(a^2+b^2+2y^2+2z^2\bigr).$
 
 The four-square argument above makes the expression in parentheses equal to any nonnegative integer. Also $P_{14}(h)=6h^2-5h$. The difference $P_{14}(u)-P_{14}(v)=(u-v)(6(u+v)-5)$ has second factor coprime to $648=2^3 3^4$. Thus $h=0,\ldots,647$ hits each residue exactly once. The largest starting value $108+P_{14}(647)$ is $2{,}508{,}527$. Lean certifies that every target up to that value is representable using indices through $179$ in the eleven positions. Larger targets use the residue-matched starting value and the four-square identity.
 
-### Formal status of dimensions 7 through 10
+### Dimensions 7 through 10
 
-The theorem `SunMiddle.universal_from_seven_of_ternary` takes just two inputs. They say that $x^2+2y^2+5z^2$ represents every nonnegative integer coprime to 5 and that $x^2+2y^2+3z^2$ represents every odd positive integer. Only dimension 7 uses the first input. Dimensions 8, 9 and 10 use the second. Lean checks the polynomial identities, the residue representatives, every finite-prefix bit, and the passage to arbitrarily large targets. The two input theorems and sources are recorded below.
+For $m=7$ write $T(x)=x(x+1)/2$. Legendre's three-square theorem gives a representation of $8q+6$. Modulo 8, its three squares must have residues $1,1,4$. Their roots are two odd numbers and twice an odd number. Substitution gives $q=T(x)+T(y)+4T(z)$ with nonnegative indices. Use the seven indices
+
+$$5x+2,\quad 6z+4,\quad 3y+3,\quad h,\quad 3y+1,\quad 6z+3,\quad x+3$$
+
+at orders 8 through 14. Their total is $157+P_{11}(h)+162q$. The indices $0\le h\le241$ cover all 162 residues, with largest starting value $260{,}678$. A bitset certificate covers every target from zero through this value using indices at most 127 in all seven positions.
+
+For $m=8,9,10$, the earlier constructions use $x^2+2y^2+3z^2$ on odd targets $q$. Since $6q$ is 2 modulo 4, Legendre gives three squares summing to $6q$. After a permutation and sign changes, their roots $A,B,C$ make all three numerators in
+
+$$x=(A+B+2C)/6,\quad y=(A+B-C)/6,\quad z=(A-B)/6$$
+
+divisible by six. Lean checks the sign choices modulo six. Expansion gives $x^2+2y^2+3z^2=q$, and absolute values give nonnegative indices. Thus the triangular construction and the three-square transfer discharge both classical inputs from the earlier argument.
+
+The standalone file includes the ATLAS formalization of Legendre’s theorem, adapted for Mathlib compatibility and credited separately. Every part of `SunMiddle.universal_from_seven` passed Lean 4.36.0, including the finite arithmetic. Its axiom report lists only `propext`, `Classical.choice`, and `Quot.sound`. [ATLAS source and attribution](https://github.com/Deicyde/atlas-lean/blob/bbef716f89863df0205ca6a4cbb8512e5c894d09/MathlibExt/NumberTheory/QuadraticForms/LegendreThreeSquare.lean)
 
 ## A finite certificate covering every $n$ for each $7\le m\le65$
 
@@ -101,9 +113,10 @@ Run from this directory with Python 3.10 or later. The second command also needs
 ```sh
 python -I verify_cases.py
 python -I verify_cases.py --json | node audit_cases.cjs
+python -I audit_new_blocks.py
 ```
 
-The first command lists the modulus and cutoff for each of the 59 dimensions. The second independently checks every residue and finite prefix. Both terminate with a nonzero exit status on a failed check.
+The first command lists the modulus and cutoff for each of the 59 dimensions. The second independently checks every residue and finite prefix. The third independently checks the newer triangular and four-square identities in dimensions 7 and 11, every supporting residue, and both finite prefixes. The checks terminate with a nonzero exit status on failure.
 
 ## The four remaining dimensions
 
