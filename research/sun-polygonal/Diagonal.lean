@@ -1,9 +1,9 @@
 import Mathlib
 
-/-! Sun’s diagonal polygonal-number conjecture for every m ≥ 12.
+/-! Sun’s diagonal polygonal-number conjecture for every m ≥ 11.
 The catalogue uses ordinary polygonal numbers, with all indices nonnegative.
 The large-order argument is shared with the submitted reduction's third step.
-For 12 ≤ m ≤ 65, the kernel checks finite prefix and residue certificates. -/
+For 11 ≤ m ≤ 65, the kernel checks finite prefix and residue certificates. -/
 
 namespace OeisA160324
 def polygonalNumber (k x : ℕ) : ℕ := (k - 2) * (x * (x - 1) / 2) + x
@@ -487,6 +487,259 @@ theorem universal_from_twelve (m : ℕ) (hm : 12 ≤ m) (n : ℕ) :
   · exact medium_order m n (by omega) h
   · exact large_order m n (by omega)
 
+/- Ten orders give 108 + 648 times a universal quaternary form.
+Order 14 is free to set the residue of the target. -/
+set_option maxHeartbeats 1200000 in
+lemma block11 (t h : ℕ) : represents 12 11 (108+polygonalNumber 14 h+648*t) := by
+  obtain ⟨a,b,y,z, form⟩ := weighted_four_squares t
+  refine ⟨[2*z+5, 8*b, h, 3*b, 9*y+1, 13*z, 6*a+1, z, 9*y, 5*b+1, 6*a], rfl, ?_⟩
+  rw [← form]
+  dsimp only [value]
+  nlinarith only [twice_polygon 10 (2*z+5), twice_polygon 11 (8*b),
+    twice_polygon 13 (3*b), twice_polygon 14 (9*y+1), twice_polygon 15 (13*z),
+    twice_polygon 16 (6*a+1), twice_polygon 17 z, twice_polygon 18 (9*y),
+    twice_polygon 19 (5*b+1), twice_polygon 20 (6*a)]
+
+/-- Invert h ↦ 108 + h + 6h(h−1) modulo 648 by successive substitution. -/
+def index11 (r : ℕ) : ℕ :=
+  let lift := fun u : ℕ => (r+648-(108+6*u*(u-1))%648)%648
+  lift (lift (lift (lift 0)))
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 0 in
+lemma certificate11 :
+    reachableWith 2508528 180 12 11 = 2^2508528-1 ∧
+    (List.range 648).all (fun r =>
+      let b := 108 + polygonalNumber 14 (index11 r)
+      decide (b < 2508528 ∧ b % 648 = r)) = true := by decide +kernel
+
+lemma dimension_eleven (n : ℕ) : represents 12 11 n := by
+  by_cases small : n < 2508528
+  · apply reachableWith_sound 2508528 180
+    rw [certificate11.1, Nat.testBit_two_pow_sub_one]
+    exact decide_eq_true small
+  let r := n%648
+  let b := 108+polygonalNumber 14 (index11 r)
+  have entry := List.all_eq_true.mp certificate11.2 r
+    (List.mem_range.mpr (Nat.mod_lt _ (by decide)))
+  change decide (b < 2508528 ∧ b%648 = r) = true at entry
+  obtain ⟨hb, hr⟩ := of_decide_eq_true entry
+  obtain ⟨q,hq⟩ := fill_progression b n 648 (by omega) hr
+  rw [← hq]
+  exact block11 q (index11 r)
+
+/-- Every dimension from 11 onward, with ordinary nonnegative polygonal indices. -/
+theorem universal_from_eleven (m : ℕ) (hm : 11 ≤ m) (n : ℕ) :
+    ∃ x : Fin m → ℕ, n = ∑ i : Fin m, polygonalNumber (m+(i:ℕ)+1) (x i) := by
+  by_cases hi : 12 ≤ m
+  · exact universal_from_twelve m hi n
+  have : m=11 := by omega
+  subst m
+  exact to_catalog (dimension_eleven n)
+
 end SunPolygonal
 
-#print axioms SunPolygonal.universal_from_twelve
+namespace SunMiddle
+
+open SunPolygonal
+open OeisA160324 (polygonalNumber)
+
+abbrev Three (w n : ℕ) : Prop := ∃ a b c : ℕ, a^2+2*b^2+w*c^2=n
+
+abbrev Ternary (p w : ℕ) : Prop := ∀ n : ℕ, n%p ≠ 0 → Three w n
+
+abbrev Witness := ℕ × ℕ × ℕ
+
+def offsets (k p cap : ℕ) (f : ℕ → ℕ → ℕ) (table : Array Witness) : Bool :=
+  (List.range (k*p)).all fun r =>
+    let v := table[r]?.getD (0,0,0)
+    let b := f v.1 v.2.1 + k*v.2.2
+    decide (0 < v.2.2 ∧ v.2.2 < p ∧ b < cap ∧ b%(k*p)=r)
+
+lemma from_certificate (m k p cap choices : ℕ) (hk : 0 < k*p) (f : ℕ → ℕ → ℕ)
+    (table : Array Witness)
+    (block : ∀ t x y : ℕ, t%p ≠ 0 → represents (m+1) m (f x y + k*t))
+    (initial : reachableWith cap choices (m+1) m = 2^cap-1)
+    (cover : offsets k p cap f table = true) (n : ℕ) : represents (m+1) m n := by
+  by_cases small : n < cap
+  · apply reachableWith_sound cap choices
+    rw [initial, Nat.testBit_two_pow_sub_one]
+    exact decide_eq_true small
+  let r := n%(k*p)
+  let v := table[r]?.getD (0,0,0)
+  let b := f v.1 v.2.1+k*v.2.2
+  have entry := (List.all_eq_true.mp cover) r (List.mem_range.mpr (Nat.mod_lt _ hk))
+  change decide (0 < v.2.2 ∧ v.2.2 < p ∧ b < cap ∧ b%(k*p)=r) = true at entry
+  obtain ⟨hpos,hlt,hle,hr⟩ := of_decide_eq_true entry
+  obtain ⟨q,hq⟩ := fill_progression b n (k*p) (by omega) hr
+  have good : (v.2.2+p*q)%p ≠ 0 := by
+    simpa [Nat.add_mod, Nat.mod_eq_of_lt hlt] using hpos.ne'
+  have exactValue : f v.1 v.2.1+k*(v.2.2+p*q)=n := by
+    dsimp [b] at hq
+    simpa only [Nat.mul_add, Nat.mul_assoc, Nat.add_assoc] using hq
+  rw [← exactValue]
+  exact block _ _ _ good
+
+
+def offset7 (x _y : ℕ) : ℕ := 3+polygonalNumber 11 x
+
+def table7 : Array Witness := #[
+  (6,0,3), (115,0,4), (26,0,4), (144,0,1), (145,0,3), (11,0,3), (66,0,1), (40,0,2), (41,0,2),
+  (60,0,3), (106,0,3), (80,0,4), (81,0,4), (91,0,2), (29,0,4), (39,0,2), (22,0,1), (131,0,4),
+  (42,0,2), (79,0,4), (17,0,3), (27,0,1), (82,0,4), (56,0,2), (345,0,3), (67,0,3), (5,0,4),
+  (15,0,2), (97,0,2), (260,0,3), (18,0,1), (55,0,4), (38,0,2), (12,0,2), (58,0,3), (32,0,3),
+  (33,0,4), (43,0,2), (242,0,2), (135,0,3), (73,0,1), (83,0,4), (21,0,4), (31,0,2), (14,0,4),
+  (123,0,1), (61,0,1), (8,0,2), (9,0,1), (19,0,4), (74,0,2), (48,0,4), (49,0,3), (59,0,1),
+  (114,0,4), (7,0,3), (233,0,4), (99,0,3), (37,0,2), (128,0,3), (30,0,1), (148,0,4), (50,0,2),
+  (24,0,1), (25,0,3), (35,0,1), (90,0,4), (64,0,3), (209,0,1), (75,0,3), (13,0,1), (23,0,4),
+  (6,0,4), (124,0,1), (53,0,3), (0,0,1), (1,0,1), (11,0,4), (66,0,2), (40,0,3), (41,0,3),
+  (51,0,1), (106,0,4), (224,0,1), (225,0,3), (91,0,3), (2,0,1), (39,0,3), (22,0,2), (140,0,3),
+  (42,0,3), (16,0,1), (17,0,4), (27,0,2), (109,0,4), (56,0,3), (57,0,1), (67,0,4), (122,0,2),
+  (15,0,3), (97,0,3), (107,0,1), (18,0,2), (136,0,2), (38,0,3), (3,0,1), (58,0,4), (32,0,4),
+  (177,0,2), (43,0,3), (98,0,1), (72,0,1), (73,0,2), (92,0,2), (138,0,3), (31,0,3), (113,0,4),
+  (123,0,2), (34,0,1), (8,0,3), (9,0,2), (28,0,4), (74,0,3), (111,0,2), (49,0,4), (59,0,2),
+  (141,0,1), (7,0,4), (89,0,1), (99,0,4), (10,0,1), (47,0,1), (30,0,2), (4,0,1), (50,0,3),
+  (24,0,2), (25,0,4), (35,0,2), (117,0,2), (64,0,4), (65,0,1), (75,0,4), (13,0,2), (104,0,1),
+  (105,0,3), (115,0,1), (26,0,1), (0,0,2), (1,0,2), (20,0,3), (66,0,3), (40,0,4), (41,0,4),
+  (51,0,2), (133,0,3), (80,0,1), (81,0,1), (91,0,4), (2,0,2), (39,0,4), (22,0,3), (131,0,1),
+  (42,0,4), (16,0,2), (305,0,3), (27,0,3), (82,0,1), (56,0,4), (57,0,2), (220,0,3), (5,0,1),
+  (15,0,4), (97,0,4), (107,0,2), (18,0,3), (55,0,1), (38,0,4), (3,0,2), (202,0,2), (95,0,3),
+  (33,0,1), (43,0,4), (98,0,2), (72,0,2), (73,0,3), (83,0,1), (21,0,1), (31,0,4), (14,0,1),
+  (123,0,3), (34,0,2), (8,0,4), (9,0,3), (19,0,1), (74,0,4), (48,0,1), (193,0,4), (59,0,3),
+  (114,0,1), (88,0,3), (89,0,2), (108,0,4), (10,0,2), (47,0,2), (30,0,3), (4,0,2), (50,0,4),
+  (24,0,3), (169,0,1), (35,0,3), (90,0,1), (127,0,1), (65,0,2), (84,0,1), (13,0,3), (23,0,1),
+  (6,0,1), (115,0,2), (26,0,2), (0,0,3), (1,0,3), (11,0,1), (66,0,4), (184,0,1), (185,0,3),
+  (51,0,3), (106,0,1), (80,0,2), (81,0,2), (100,0,3), (2,0,3), (120,0,4), (22,0,4), (131,0,2),
+  (69,0,4), (16,0,3), (17,0,1), (27,0,4), (82,0,2), (119,0,4), (57,0,3), (67,0,1), (5,0,2),
+  (96,0,2), (385,0,3), (107,0,3), (18,0,4), (55,0,2), (137,0,2), (3,0,3), (58,0,1), (32,0,1),
+  (33,0,2), (52,0,2), (98,0,3), (72,0,3), (73,0,4), (83,0,2), (21,0,2), (175,0,3), (14,0,2),
+  (123,0,4), (34,0,3), (71,0,2), (9,0,4), (19,0,2), (101,0,1), (48,0,2), (49,0,1), (59,0,4),
+  (114,0,2), (7,0,1), (89,0,3), (99,0,1), (10,0,3), (47,0,3), (30,0,4), (4,0,3), (77,0,2),
+  (24,0,4), (25,0,1), (35,0,4), (90,0,2), (64,0,1), (65,0,3), (75,0,1), (13,0,4), (23,0,2),
+  (6,0,2), (115,0,3), (26,0,3), (0,0,4), (1,0,4), (11,0,2), (93,0,3), (40,0,1), (41,0,1),
+  (51,0,4), (106,0,2), (80,0,3), (81,0,3), (91,0,1), (2,0,4), (39,0,1), (265,0,3), (131,0,3),
+  (42,0,1), (16,0,4), (17,0,2), (180,0,3), (82,0,3), (56,0,1), (57,0,4), (67,0,2), (5,0,3),
+  (15,0,1), (97,0,1), (107,0,4), (162,0,2), (55,0,3), (38,0,1), (3,0,4), (58,0,2), (32,0,2),
+  (33,0,3), (43,0,1), (98,0,4), (72,0,4), (217,0,2), (83,0,3), (21,0,3), (31,0,1), (14,0,3),
+  (132,0,2), (34,0,4), (8,0,1), (153,0,4), (19,0,3), (74,0,1), (48,0,3), (49,0,2), (68,0,4),
+  (114,0,3), (7,0,2), (89,0,4), (99,0,2), (10,0,4), (47,0,4), (129,0,1), (4,0,4), (50,0,1),
+  (87,0,1), (25,0,2), (44,0,1), (90,0,3), (64,0,2), (65,0,4), (75,0,2), (157,0,2), (23,0,3)]
+
+set_option maxHeartbeats 1200000 in
+lemma block7 (ternary : Ternary 5 5) (t x y : ℕ) (ht : t%5 ≠ 0) :
+    represents 8 7 (offset7 x y + 72*t) := by
+  obtain ⟨a,b,c, form⟩ := ternary t ht
+  refine ⟨[3*a+1, 4*b+1, 6*c+1, x, 3*a, 4*b, 6*c], rfl, ?_⟩
+  rw [← form]
+  dsimp only [value, offset7]
+  nlinarith only [twice_polygon 6 (3*a+1), twice_polygon 10 (3*a), twice_polygon 7 (4*b+1), twice_polygon 11 (4*b), twice_polygon 8 (6*c+1), twice_polygon 12 (6*c)]
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 0 in
+lemma cert7 : reachableWith 665885 160 8 7 = 2^665885-1 ∧
+    offsets 72 5 665885 offset7 table7 = true := by decide +kernel
+
+lemma dimension7 (ternary : Ternary 5 5) (n : ℕ) : represents 8 7 n :=
+  from_certificate 7 72 5 665885 160 (by decide) offset7 table7
+    (block7 ternary) cert7.1 cert7.2 n
+
+
+def offset8 (x y : ℕ) : ℕ := 3+polygonalNumber 10 x+polygonalNumber 15 y
+
+def table8 : Array Witness := #[
+  (0,6,1), (2,0,1), (2,1,1), (3,6,1), (5,0,1), (5,1,1), (0,2,1), (1,2,1), (8,1,1),
+  (0,3,1), (1,3,1), (2,4,1), (3,3,1), (4,3,1), (5,4,1), (0,0,1), (0,1,1), (1,1,1),
+  (3,0,1), (3,1,1), (4,1,1), (6,0,1), (5,3,1), (7,1,1)]
+
+set_option maxHeartbeats 1200000 in
+lemma block8 (ternary : Ternary 2 3) (t x y : ℕ) (ht : t%2 ≠ 0) :
+    represents 9 8 (offset8 x y + 12*t) := by
+  obtain ⟨a,b,c, form⟩ := ternary t ht
+  refine ⟨[2*c+1, x, 2*b, a+1, 2*c, b+1, y, a], rfl, ?_⟩
+  rw [← form]
+  dsimp only [value, offset8]
+  nlinarith only [twice_polygon 10 (a+1), twice_polygon 14 (a), twice_polygon 9 (2*b), twice_polygon 12 (b+1), twice_polygon 7 (2*c+1), twice_polygon 11 (2*c)]
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 0 in
+lemma cert8 : reachableWith 249 6 9 8 = 2^249-1 ∧
+    offsets 12 2 249 offset8 table8 = true := by decide +kernel
+
+lemma dimension8 (ternary : Ternary 2 3) (n : ℕ) : represents 9 8 n :=
+  from_certificate 8 12 2 249 6 (by decide) offset8 table8
+    (block8 ternary) cert8.1 cert8.2 n
+
+
+def offset9 (x y : ℕ) : ℕ := 3+polygonalNumber 13 x+polygonalNumber 18 y
+
+def table9 : Array Witness := #[
+  (0,5,1), (4,0,1), (4,1,1), (0,8,1), (4,3,1), (4,4,1), (6,0,1), (6,1,1), (8,1,1),
+  (6,3,1), (2,2,1), (8,4,1), (6,6,1), (2,5,1), (8,7,1), (3,0,1), (3,1,1), (8,10,1),
+  (3,3,1), (4,2,1), (11,1,1), (3,6,1), (4,5,1), (11,4,1), (6,2,1), (7,0,1), (7,1,1),
+  (0,0,1), (0,1,1), (1,1,1), (0,3,1), (1,3,1), (1,4,1), (3,2,1), (1,6,1), (1,7,1),
+  (3,5,1), (1,9,1), (1,10,1), (3,8,1), (2,0,1), (2,1,1), (3,11,1), (2,3,1), (2,4,1),
+  (0,2,1), (1,2,1), (5,1,1)]
+
+set_option maxHeartbeats 1200000 in
+lemma block9 (ternary : Ternary 2 3) (t x y : ℕ) (ht : t%2 ≠ 0) :
+    represents 10 9 (offset9 x y + 24*t) := by
+  obtain ⟨a,b,c, form⟩ := ternary t ht
+  refine ⟨[2*c, 2*a, 2*b+1, x, a+1, 2*c, 2*b, 2*c+1, y], rfl, ?_⟩
+  rw [← form]
+  dsimp only [value, offset9]
+  nlinarith only [twice_polygon 9 (2*a), twice_polygon 12 (a+1), twice_polygon 10 (2*b+1), twice_polygon 14 (2*b), twice_polygon 8 (2*c), twice_polygon 13 (2*c), twice_polygon 15 (2*c+1)]
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 0 in
+lemma cert9 : reachableWith 1074 8 10 9 = 2^1074-1 ∧
+    offsets 24 2 1074 offset9 table9 = true := by decide +kernel
+
+lemma dimension9 (ternary : Ternary 2 3) (n : ℕ) : represents 10 9 n :=
+  from_certificate 9 24 2 1074 8 (by decide) offset9 table9
+    (block9 ternary) cert9.1 cert9.2 n
+
+
+def offset10 (x y : ℕ) : ℕ := 4+polygonalNumber 11 x+polygonalNumber 17 y
+
+def table10 : Array Witness := #[
+  (2,0,1), (2,1,1), (6,7,1), (11,3,1), (4,2,1), (4,3,1), (0,2,1), (1,2,1), (1,3,1),
+  (8,0,1), (6,0,1), (5,2,1), (5,3,1), (8,4,1), (6,4,1), (6,5,1), (5,7,1), (2,2,1),
+  (2,3,1), (0,0,1), (0,1,1), (1,1,1), (4,5,1), (0,4,1), (1,4,1), (5,1,1), (8,2,1),
+  (6,2,1), (5,4,1), (5,5,1)]
+
+set_option maxHeartbeats 1200000 in
+lemma block10 (ternary : Ternary 2 3) (t x y : ℕ) (ht : t%2 ≠ 0) :
+    represents 11 10 (offset10 x y + 15*t) := by
+  obtain ⟨a,b,c, form⟩ := ternary t ht
+  refine ⟨[x, c+1, 2*b, 2*c, a+1, c, y, b+1, a, c+1], rfl, ?_⟩
+  rw [← form]
+  dsimp only [value, offset10]
+  nlinarith only [twice_polygon 13 (a+1), twice_polygon 17 (a), twice_polygon 11 (2*b), twice_polygon 16 (b+1), twice_polygon 10 (c+1), twice_polygon 12 (2*c), twice_polygon 14 (c), twice_polygon 18 (c+1)]
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 0 in
+lemma cert10 : reachableWith 574 6 11 10 = 2^574-1 ∧
+    offsets 15 2 574 offset10 table10 = true := by decide +kernel
+
+lemma dimension10 (ternary : Ternary 2 3) (n : ℕ) : represents 11 10 n :=
+  from_certificate 10 15 2 574 6 (by decide) offset10 table10
+    (block10 ternary) cert10.1 cert10.2 n
+
+
+/-- Only the two indicated classical ternary results are needed for the full range. -/
+theorem universal_from_seven_of_ternary (h5 : Ternary 5 5) (h3 : Ternary 2 3) (m : ℕ)
+    (hm : 7 ≤ m) (n : ℕ) :
+    ∃ x : Fin m → ℕ, n = ∑ i : Fin m, polygonalNumber (m+(i:ℕ)+1) (x i) := by
+  by_cases hi : 11 ≤ m
+  · exact SunPolygonal.universal_from_eleven m hi n
+  apply to_catalog
+  interval_cases m
+  · exact dimension7 h5 n
+  · exact dimension8 h3 n
+  · exact dimension9 h3 n
+  · exact dimension10 h3 n
+
+end SunMiddle
+
+#print axioms SunPolygonal.universal_from_eleven
+#print axioms SunMiddle.universal_from_seven_of_ternary

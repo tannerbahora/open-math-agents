@@ -2,7 +2,7 @@
 
 For every integer $m\ge7$, every nonnegative $n$ is a sum of one ordinary polygonal number of each order $m+1,m+2,\ldots,2m$. Every index is a nonnegative integer. The argument leaves exactly four dimensions of the original question to settle, $m=3,4,5,6$. The stronger three-term-plus-remainder assertion remains open. Sun recorded both questions in [OEIS A160324](https://oeis.org/A160324).
 
-Here and below, write $P_k(x)=(k-2)x(x-1)/2+x$. Lean now verifies the full result for every $m\ge12$. For $7\le m\le11$, the written proof uses classical ternary representation theorems and finite certificates checked by two independent implementations. The [standalone Lean proof](Diagonal.lean) and the certificates below are available for review.
+Here and below, write $P_k(x)=(k-2)x(x-1)/2+x$. Lean verifies every target in every dimension $m\ge11$ using Mathlib alone. For $7\le m\le10$, Lean checks the implication from two explicit classical ternary representation theorems, including all finite certificates. The four remaining open dimensions are $3,4,5,6$. [Standalone Lean proof](Diagonal.lean)
 
 The four small dimensions also have only finitely many possible exceptions. Every $n$ through one billion was checked in each. The [dimension-three proof](dimension-three.md) derives an asymptotic count of ordinary representations from an exact three-square identity.
 
@@ -20,9 +20,9 @@ For $n\le m$, use $n$ ones. From $m+1$ through $3m-1$, use one index 2 in any po
 
 The project-format [reduction](../../reductions/OeisA160324.conjecture2.R1.lean) and [proof for $m\ge66$](../../proofs/OeisA160324.conjecture2.R1.H3.lean) both passed the project’s static checks. Lean 4.36.0 independently checked the proof with the project’s exact polygonal-number definition and theorem statement. Both declarations use only `propext`, `Classical.choice`, and `Quot.sound`.
 
-## A Lean proof for every dimension from 12 onward
+## A Lean proof for every dimension from 11 onward
 
-The theorem `SunPolygonal.universal_from_twelve` uses the catalogue's ordinary polygonal numbers and proves the assertion for every nonnegative target. Lean 4.36.0 with Mathlib checked the entire file, including the finite arithmetic. The theorem depends only on `propext`, `Classical.choice`, and `Quot.sound`. [Complete Lean source](Diagonal.lean)
+The theorem `SunPolygonal.universal_from_eleven` uses the catalogue's ordinary polygonal numbers and proves the assertion for every nonnegative target. Lean 4.36.0 with Mathlib checked the entire file, including the finite arithmetic. The theorem depends only on `propext`, `Classical.choice`, and `Quot.sound`. [Complete Lean source](Diagonal.lean)
 
 For $19\le m\le65$, the sixteen-order block above supplies $8+(2m+13)q$ for every $q\ge0$. In the remaining orders, indices $0$ through $5$ supply at least one representative below $512$ of every residue modulo $2m+13$. Every target below $520$ also has a direct representation with those six index choices across all $m$ orders. This covers the whole range by adding the appropriate multiple of $2m+13$.
 
@@ -39,6 +39,22 @@ For $12\le m\le16$, each row uses four disjoint groups and two free orders $s,u$
 | 16 | 7 | 74 | $1,1,1,1$ | 26, 31 |
 
 The last three rows use Lagrange’s four-square theorem. In the first two rows, choose two roots of the same parity from a four-square representation. Their half-sum and half-difference convert their two squares into twice a sum of two squares. In all five rows, the first $31$ indices in each free position give a starting value at most $20{,}000$ in every residue class. Indices $0$ through $15$ in all positions cover every smaller target. Each bit used by the certificate comes with a Lean proof that it implies a genuine representation by the specified orders.
+
+### Eleven consecutive orders
+
+Let $a,b,y,z,h$ be nonnegative integers. At orders $12$ through $22$ respectively, use the indices
+
+$2z+5,\ 8b,\ h,\ 3b,\ 9y+1,\ 13z,\ 6a+1,\ z,\ 9y,\ 5b+1,\ 6a.$
+
+Their polygonal numbers sum to
+
+$108+P_{14}(h)+648\bigl(a^2+b^2+2y^2+2z^2\bigr).$
+
+The four-square argument above makes the expression in parentheses equal to any nonnegative integer. Also $P_{14}(h)=6h^2-5h$. The difference $P_{14}(u)-P_{14}(v)=(u-v)(6(u+v)-5)$ has second factor coprime to $648=2^3 3^4$. Thus $h=0,\ldots,647$ hits each residue exactly once. The largest starting value $108+P_{14}(647)$ is $2{,}508{,}527$. Lean certifies that every target up to that value is representable using indices through $179$ in the eleven positions. Larger targets use the residue-matched starting value and the four-square identity.
+
+### Formal status of dimensions 7 through 10
+
+The theorem `SunMiddle.universal_from_seven_of_ternary` takes just two inputs. They say that $x^2+2y^2+5z^2$ represents every nonnegative integer coprime to 5 and that $x^2+2y^2+3z^2$ represents every odd positive integer. Only dimension 7 uses the first input. Dimensions 8, 9 and 10 use the second. Lean checks the polynomial identities, the residue representatives, every finite-prefix bit, and the passage to arbitrarily large targets. The two input theorems and sources are recorded below.
 
 ## A finite certificate covering every $n$ for each $7\le m\le65$
 
