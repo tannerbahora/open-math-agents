@@ -137,6 +137,24 @@ csc /optimize+ /out:AuditSmall.exe AuditSmall.cs
 ./AuditSmall.exe 1000000000
 ```
 
+### Eight unconditional arithmetic progressions for six orders
+
+For $m=6$, Lean proves representability for every target in the following classes, including their smallest members. These are eight infinite sets of targets in the still-open six-dimensional case. [Lean source](SixOrders.lean)
+
+| Modulus | Covered residues |
+| ---: | --- |
+| 92 | 70 |
+| 367 | 153 |
+| 369 | 9 |
+| 828 | 185, 783 |
+| 1,025 | 132, 214, 296 |
+
+Their union has natural density $549758/25956075$, about $2.118\%$. This is coverage by these explicit constructions. Inclusion–exclusion gives the stated density since any compatible collection of congruences has density the reciprocal of the least common multiple of its moduli.
+
+For example, at orders 7 through 12 use $(2x+1,2y+6,5z,3x+2,z+12,4y+1)$. Their total is $714+92(T(x)+2T(y)+2T(z))$. The weighted triangular sum represents every nonnegative integer. Indeed, three squares for $8q+5$ have residues $1,4,0$ modulo 8. Keep the odd root. The two even roots are twice integers of opposite parity, whose sum and absolute difference are odd. The resulting identity represents $q$ by the required triangular form. The other seven progressions use the same theorem with different affine polygonal indices. A separate Lean certificate supplies every target below 20,000.
+
+The follow-up imports the sibling module `Diagonal`. Compile `Diagonal.lean` first and include its output directory on Lean’s module search path. Both theorem bodies were also checked together under one Mathlib import.
+
 ### Local solubility for every modulus
 
 In fact the first three terms alone, without a remainder, represent every residue class modulo every modulus for every fixed $m\ge3$. Write $A=k-2$, so $P_k(x)=[Ax^2+(2-A)x]/2$. At the prime 2 one of the three consecutive $A$ is odd. Substitution of $x=2u$ gives $2Au^2+(2-A)u$. Its values at $u,v$ differ by $u-v$ times an odd factor. It permutes the residues modulo every power of 2, and gives a solution over $\mathbb Z_2$.
