@@ -137,6 +137,20 @@ csc /optimize+ /out:AuditSmall.exe AuditSmall.cs
 ./AuditSmall.exe 1000000000
 ```
 
+### Two unconditional progressions for square, pentagonal and hexagonal numbers
+
+Every $49t+8$ and every $169t+28$, for $t\ge0$, is a square plus an ordinary pentagonal number and an ordinary hexagonal number. The two progressions together have density $31/1183$ (about $2.62\%$). Equivalently, the conclusion holds whenever $7^2$ or $13^2$ divides $6n+1$. [Lean proof](ThreeOrders.lean)
+
+Start with three squares of norm $12t+2$, which exist by Legendre’s theorem, and sort their nonnegative roots $a\ge b\ge c$. For $D=7$ or $13$, use an integer matrix $M$ satisfying $M^{\mathsf T}M=D^2I$. Write $(u,v,s)=M(a,b,c)$. The residue certificate chooses a family of matrices for which all three quotients
+
+$$w=(u+v+s)/6,\qquad y=(u-v+1)/6,\qquad z=(u+v-2s+3)/12$$
+
+are integers. The cone certificate selects a member such that $u-v\ge0$ and $u+v-2s\ge0$. Thus $y,z$ are nonnegative. Substituting $|w|,y,z$ gives exactly $D^2t+(D^2-1)/6$. At scale 7 the certificate uses 24 matrices in 23 families. At scale 13 it uses 19 matrices, one per family. Lean checks the norm identities, all input residues and the cone inequalities.
+
+For example, the method with $D=7$ and $t=10^{12}$ gives
+
+$$49{,}000{,}000{,}000{,}008=4{,}033{,}729^2+P_5(11{,}864)+P_6(4{,}045{,}295).$$
+
 ### Eight unconditional arithmetic progressions for six orders
 
 For $m=6$, Lean proves representability for every target in the following classes, including their smallest members. These are eight infinite sets of targets in the still-open six-dimensional case. [Lean source](SixOrders.lean)
