@@ -9,17 +9,6 @@ preceding recurrence imposes a residue class modulo sixteen. -/
 namespace OMA.R_OeisA217703_conjecture_1_R2_H2_R1
 open OeisA217703
 
-/-- Test the even divisors only inside the quadratic root bound. -/
-def H1 : Prop := ∀ (n : ℕ) (d : ℤ), 2 ≤ n → 0 < d →
-    d < 4 * ((n : ℤ) - 1) * n + 2 → d ∣ (n.factorial : ℤ)^2 →
-    Even d → (polyS n).eval (1-d) ≠ 0
-
-/-- An odd candidate can occur only at an odd index and in this residue class. -/
-def H2 : Prop := ∀ (k : ℕ) (d : ℤ), 0 < k → 0 < d →
-    d < 4 * (2*(k:ℤ)) * (2*(k:ℤ)+1) + 2 →
-    d ∣ ((2*k+1).factorial : ℤ)^2 → Odd d →
-    (16:ℤ) ∣ 1-d+2*(2*(k:ℤ))*(2*(k:ℤ)+1) →
-    (polyS (2*k+1)).eval (1-d) ≠ 0
 
 private theorem eval_step (x : ℤ) (k : ℕ) :
     (polyS (k+2)).eval x =
@@ -92,6 +81,19 @@ private theorem cancel_odd_sixteen (a b : ℤ) (hb : Odd b) (hd : (16:ℤ) ∣ a
   rw [hc] at ht
   refine ⟨t*(1-2*c+4*c^2-8*c^3)+a*c^4, ?_⟩
   linear_combination (1-2*c+4*c^2-8*c^3)*ht
+
+/-- Test the even divisors only inside the quadratic root bound. -/
+def H1 : Prop := ∀ (n : ℕ) (d : ℤ), 2 ≤ n → 0 < d →
+    d < 4 * ((n : ℤ) - 1) * n + 2 → d ∣ (n.factorial : ℤ)^2 →
+    Even d → (polyS n).eval (1-d) ≠ 0
+
+/-- An odd candidate can occur only at an odd index and in this residue class. -/
+def H2 : Prop := ∀ (k : ℕ) (d : ℤ), 0 < k → 0 < d →
+    d < 4 * (2*(k:ℤ)) * (2*(k:ℤ)+1) + 2 →
+    d ∣ ((2*k+1).factorial : ℤ)^2 → Odd d →
+    (16:ℤ) ∣ 1-d+2*(2*(k:ℤ))*(2*(k:ℤ)+1) →
+    (polyS (2*k+1)).eval (1-d) ≠ 0
+
 
 theorem main : H1 → H2 → OMA.R_OeisA217703_conjecture_1_R2.H2 := by
   intro evenCase oddCase n d hn hd hdiv hz
