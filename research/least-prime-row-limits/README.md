@@ -54,3 +54,9 @@ The verifier checks all 959 prime certificates using exact arithmetic. Lucas cer
 ## Formal verification
 
 The pinned Lean kernel has checked both finite bounds for all four rows and the implication from the two published prime-interval estimates to the claimed limits. Each audited theorem uses only the project’s allowed axioms. The two published analytic estimates still need formal proofs in the pinned library. [Finite lower bounds and analytic implication](https://github.com/tannerbahora/open-math-agents/actions/runs/46358578724/job/141648504009) · [Finite upper bounds and analytic implication](https://github.com/tannerbahora/open-math-agents/actions/runs/46358578724/job/141648503957)
+
+## Positivity and growth across rows
+
+Let \(s_r\) be the first prime in row \(r\), let \(F\) denote the successor rule above, and set \(d=3\). Passing to the next row removes \(s_r\) from the unused primes and cannot add any primes back. Each finite set of rows leaves infinitely many primes unused by the reciprocal-sum argument above. Thus the starts \(s_r\) strictly increase and tend to infinity.
+
+The successor rule is nondecreasing. For a fixed \(m\), eventually \(s_r\ge F^m(2)\), so \(F^k(s_r)\ge F^{k+m}(2)\) for every \(k\). Divide by \(d^{k+1}\) and take the limit in \(k\). We obtain \(c_r\ge d^m c_0\) for all sufficiently large \(r\). The certified first-row bound gives \(c_0>0\). Taking \(m=0\) gives positivity in every row, and taking \(m\) arbitrarily large proves \(c_r\to+\infty\) across the rows. This is an ordinary proof using the bounds above.
