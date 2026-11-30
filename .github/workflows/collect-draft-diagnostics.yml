@@ -1,0 +1,79 @@
+name: Collect Lean draft diagnostics
+on:
+  push:
+    branches: [check-lefttosolve-drafts-20261129]
+    paths: ['research/lean-drafts/**']
+permissions:
+  contents: read
+jobs:
+  changed:
+    runs-on: ubuntu-latest
+    outputs:
+      names: ${{ steps.inputs.outputs.names }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: inputs
+        name: Identify the updated Lean sources
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, re, subprocess
+          changed = subprocess.check_output(["git", "diff", "--diff-filter=AM", "--name-only", "HEAD^", "HEAD", "--", "research/lean-drafts"], text=True)
+          names = [pathlib.Path(x).name for x in changed.splitlines() if re.fullmatch(r"research/lean-drafts/[A-Za-z0-9_]+\.lean", x)]
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              print("names=" + json.dumps(names), file=out)
+          PY
+  compiler-output:
+    needs: changed
+    if: needs.changed.outputs.names != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        source: ${{ fromJSON(needs.changed.outputs.names) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: research/lean-drafts
+      - uses: actions/checkout@v4
+        with:
+          repository: google-deepmind/formal-conjectures
+          ref: 9097e2f90e66d2f6244209cb1c07f7120d17ec53
+          path: fc
+          persist-credentials: false
+      - name: Install the pinned Lean and Mathlib environment
+        working-directory: fc
+        run: |
+          set -euo pipefail
+          curl --retry 3 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/lake" exe cache get
+      - name: Record the compiler result
+        working-directory: fc
+        env:
+          DRAFT: ${{ matrix.source }}
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, re, subprocess
+          name = os.environ["DRAFT"]
+          source = pathlib.Path("../research/lean-drafts") / name
+          text = source.read_text()
+          for module in re.findall(r"^import (FormalConjectures\.[^\s]+)\s*$", text, re.MULTILINE):
+              subprocess.run(["lake", "build", module], check=True)
+          run = subprocess.run(["lake", "env", "lean", str(source)], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+          print(run.stdout)
+          outcome = "compiled" if run.returncode == 0 else f"needs edits (compiler exit {run.returncode})"
+          print(f"{name}: {outcome}")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+              print(f"**{name}** {outcome}.", file=out)
+          pathlib.Path("../compiler-output.txt").write_text(run.stdout)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compiler-output-${{ matrix.source }}
+          path: compiler-output.txt
