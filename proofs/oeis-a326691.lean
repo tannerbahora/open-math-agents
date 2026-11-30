@@ -60,43 +60,31 @@ private lemma sums_congruent {n d : ℕ} (hn : 0 < n) (hd : d ∣ n)
   have dz := cop.dvd_of_dvd_mul_right (show d ∣ (n / p)*p by rwa [Nat.div_mul_cancel pn])
   rw [(ZMod.natCast_eq_zero_iff _ _).mpr dz, mul_zero]
 
-private lemma avoids_repeated {n d b : ℕ} (hd : d ∣ 1 + (n-1)*b)
-    (hb : ∀ p : ℕ, p.Prime → p^2 ∣ n → p ∣ b) :
-    ∀ p : ℕ, p.Prime → p^2 ∣ n → ¬ p ∣ d := by
-  intro p hp hpow pd
-  have one := (Nat.dvd_add_iff_left (dvd_mul_of_dvd_right (hb p hp hpow) (n-1))).mpr (pd.trans hd)
-  exact hp.not_dvd_one one
-
 private lemma gcd_transform {n s : ℕ} (hn : 0 < n) :
     n.gcd ((s : ℤ)-1).natAbs = n.gcd (1 + (n-1)*s) := by
-  have equivalent (d : ℕ) (hd : d ∣ n) :
-      d ∣ ((s : ℤ) - 1).natAbs ↔ d ∣ 1+(n-1)*s := by
-    have hcast : (n : ZMod d) = 0 := (ZMod.natCast_eq_zero_iff _ _).mpr hd
-    rw [← Int.natCast_dvd_natCast, Int.dvd_natAbs, ← ZMod.intCast_zmod_eq_zero_iff_dvd,
-      ← ZMod.natCast_eq_zero_iff]
-    push_cast [Nat.cast_sub (show 1 ≤ n by omega)]
-    rw [hcast]
-    constructor <;> intro h <;> linear_combination -h
-  apply Nat.dvd_antisymm
-  · exact Nat.dvd_gcd (Nat.gcd_dvd_left _ _) ((equivalent _ (Nat.gcd_dvd_left _ _)).mp (Nat.gcd_dvd_right _ _))
-  · exact Nat.dvd_gcd (Nat.gcd_dvd_left _ _) ((equivalent _ (Nat.gcd_dvd_left _ _)).mpr (Nat.gcd_dvd_right _ _))
-
-private lemma transfer {n d a b : ℕ} (cong : (a : ZMod d) = (b : ZMod d))
-    (ha : d ∣ 1 + (n-1)*a) : d ∣ 1 + (n-1)*b := by
-  rw [← ZMod.natCast_eq_zero_iff] at ha ⊢
-  push_cast at ha ⊢
-  rwa [← cong]
+  apply Nat.gcd_right_eq_iff.mpr
+  intro d hd
+  have hcast : (n : ZMod d) = 0 := (ZMod.natCast_eq_zero_iff _ _).mpr hd
+  rw [← Int.natCast_dvd_natCast, Int.dvd_natAbs, ← ZMod.intCast_zmod_eq_zero_iff_dvd,
+    ← ZMod.natCast_eq_zero_iff]
+  push_cast [Nat.cast_sub (show 1 ≤ n by omega)]
+  rw [hcast]
+  constructor <;> intro h <;> linear_combination -h
 
 end ReciprocalDerivativeProof
 
 open ReciprocalDerivativeProof OMA.S_oeis_a326691 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a326691.main := by
   intro n hn
-  rw [denominator_formula hn, gcd_transform hn]
-  apply Nat.dvd_antisymm
-  · have hd := Nat.gcd_dvd_right n (1 + (n-1)*cofactorSum n)
-    have avoids := avoids_repeated hd (fun p hp hpow => (repeated_sums hp hpow).1)
-    exact Nat.dvd_gcd (Nat.gcd_dvd_left _ _) (transfer (sums_congruent hn (Nat.gcd_dvd_left _ _) avoids) hd)
-  · have hd := Nat.gcd_dvd_right n (1 + (n-1)*arithmeticDerivative n)
-    have avoids := avoids_repeated hd (fun p hp hpow => (repeated_sums hp hpow).2)
-    exact Nat.dvd_gcd (Nat.gcd_dvd_left _ _) (transfer (sums_congruent hn (Nat.gcd_dvd_left _ _) avoids).symm hd)
+  rw [denominator_formula hn, gcd_transform hn, Nat.gcd_right_eq_iff]
+  intro d hd
+  by_cases avoids : ∀ p : ℕ, p.Prime → p^2 ∣ n → ¬ p ∣ d
+  · rw [← ZMod.natCast_eq_zero_iff, ← ZMod.natCast_eq_zero_iff]
+    push_cast
+    rw [sums_congruent hn hd avoids]
+  · push_neg at avoids
+    obtain ⟨p, hp, hpow, pd⟩ := avoids
+    have obstruction (b : ℕ) (hb : p ∣ b) : ¬ d ∣ 1+(n-1)*b :=
+      fun h => hp.not_dvd_one ((Nat.dvd_add_iff_left (dvd_mul_of_dvd_right hb (n-1))).mpr (pd.trans h))
+    obtain ⟨hs, ha⟩ := repeated_sums hp hpow
+    exact iff_of_false (obstruction _ hs) (obstruction _ ha)
