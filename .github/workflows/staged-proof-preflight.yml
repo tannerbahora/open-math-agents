@@ -1,0 +1,122 @@
+name: Collect staged family receipts
+on:
+  push:
+    branches: [final-proof-preflight]
+    paths: [work/final-check/staged-manifest.json]
+permissions:
+  contents: read
+jobs:
+  plan:
+    if: github.repository == 'tannerbahora/open-math-agents'
+    runs-on: ubuntu-latest
+    outputs:
+      base: ${{ steps.plan.outputs.base }}
+      families: ${{ steps.plan.outputs.families }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: work/final-check
+      - id: plan
+        run: |
+          set -euo pipefail
+          base=$(git ls-remote https://github.com/lefttosolve2/open-math-agents.git refs/heads/main | cut -f1)
+          [[ "$base" =~ ^[a-f0-9]{40}$ ]]
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          families=$(python3 -I work/final-check/staged.py plan)
+          echo "families=$families" >> "$GITHUB_OUTPUT"
+  check:
+    needs: plan
+    if: needs.plan.outputs.families != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 140
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        family: ${{ fromJSON(needs.plan.outputs.families) }}
+    env:
+      BASE: ${{ needs.plan.outputs.base }}
+      FAMILY: ${{ toJSON(matrix.family) }}
+      ELAN_HOME: /mnt/oma/elan
+      OMA_FC: /mnt/oma/fc
+    defaults:
+      run:
+        working-directory: upstream
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: controls
+          persist-credentials: false
+          sparse-checkout: work/final-check
+      - uses: actions/checkout@v4
+        with:
+          repository: tannerbahora/open-math-agents
+          ref: ${{ matrix.family.source }}
+          path: archive
+          persist-credentials: false
+          sparse-checkout: research/finished-proofs
+      - uses: actions/checkout@v4
+        with:
+          repository: lefttosolve2/open-math-agents
+          ref: ${{ needs.plan.outputs.base }}
+          path: upstream
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            data
+            statements
+            reductions
+      - name: Pinned formal-conjectures
+        id: fc
+        run: |
+          sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma
+          C=$(python3 -I -c 'import json;print(json.load(open("data/catalog.json"))["meta"]["upstreamCommit"])')
+          echo "commit=$C" >> "$GITHUB_OUTPUT"
+          git init -q "$OMA_FC" && cd "$OMA_FC"
+          git remote add origin https://github.com/google-deepmind/formal-conjectures
+          git fetch -q --depth 1 origin "$C" && git checkout -q FETCH_HEAD
+      # Read-only: the cache is filled on main by warm-lean-cache.yml, which every pull request can read. A cache saved
+      # from a pull request is visible to that pull request only (and a pull request could poison it), so none is saved.
+      - uses: actions/cache/restore@v4
+        id: cache
+        with:
+          path: |
+            /mnt/oma/elan
+            /mnt/oma/fc/.lake
+          key: lean-mnt-v1-${{ steps.fc.outputs.commit }}
+      - name: Lean toolchain and Mathlib cache
+        env:
+          HIT: ${{ steps.cache.outputs.cache-hit }}
+        run: |
+          echo "$ELAN_HOME/bin" >> "$GITHUB_PATH"
+          # The restored tree is complete (the warm job refuses to save one that would need building): nothing to fetch.
+          if [ "$HIT" = true ]; then echo "toolchain, Mathlib and formal-conjectures libraries restored"; exit 0; fi
+          # No cache yet for this pin (just changed): install and download, as the warm job does.
+          # Downloads from GitHub and Azure fail now and then (504s): retry each one before giving up.
+          retry() { for i in 1 2 3 4; do "$@" && return 0; echo "attempt $i failed: $*"; sleep $((i * 20)); done; return 1; }
+          if [ ! -x "$ELAN_HOME/bin/lake" ]; then
+            retry curl -sSfL --retry 3 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan-init.sh
+            retry sh /tmp/elan-init.sh -y --default-toolchain none
+          fi
+          cd "$OMA_FC" && retry "$ELAN_HOME/bin/lake" exe cache get
+      - name: Check each staged source in the family's isolated checkout
+        run: |
+          set -euo pipefail
+          uid=$(id -u)
+          gid=$(id -g)
+          sudo unshare --net -- setpriv --reuid "$uid" --regid "$gid" --clear-groups --no-new-privs \
+            env -i HOME="$HOME" PATH="$ELAN_HOME/bin:/usr/local/bin:/usr/bin:/bin" \
+              LANG=C.UTF-8 RUNNER_TEMP="$RUNNER_TEMP" OMA_FC="$OMA_FC" ELAN_HOME="$ELAN_HOME" \
+              BASE="$BASE" FAMILY="$FAMILY" python3 -I ../controls/work/final-check/staged.py
+          summary="$RUNNER_TEMP/proof-staging/family.json"
+          test -s "$summary"
+          jq -r '"**" + .state + "** — " + .family, (.files[] | "- " + (.state // "staged_fault") + " · " + .path)' "$summary" >> "$GITHUB_STEP_SUMMARY"
+      - name: Save staged receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: staged-${{ matrix.family.name }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/proof-staging/family.json
+          if-no-files-found: warn
+          retention-days: 14

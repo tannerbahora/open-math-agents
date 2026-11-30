@@ -1,0 +1,126 @@
+{
+  "families": [
+    {
+      "name": "doubling-prime-array",
+      "files": [
+        {
+          "path": "reductions/oeis-a229607.R1.lean",
+          "blob": "7e913ceee4af65d9c61836b069306d4273cdc3bb"
+        },
+        {
+          "path": "proofs/oeis-a229607.R1.H1.lean",
+          "blob": "0a48949db467e3ad2d11f926819c981cdfb0d5b9"
+        },
+        {
+          "path": "proofs/oeis-a229607.R1.H2.lean",
+          "blob": "d02ad1d64e36744c5a20e786d178f44c2971fe33"
+        }
+      ],
+      "source": "7f859c9c690fb40a2428a2e93a988997ad6564dc"
+    },
+    {
+      "name": "sun-roots",
+      "files": [
+        {
+          "path": "reductions/OeisA217703.conjecture_1.R2.H2.R1.lean",
+          "blob": "f8936bc3105817b041aef240da4b5e3c75937872"
+        },
+        {
+          "path": "proofs/OeisA217703.conjecture_1.R2.H2.R1.H1.lean",
+          "blob": "fd135797d85632755b01c80ebe716149e4968f34"
+        }
+      ],
+      "source": "7f859c9c690fb40a2428a2e93a988997ad6564dc"
+    },
+    {
+      "name": "reix",
+      "files": [
+        {
+          "path": "reductions/mse-1416221.R1.H2.R1.H2.R1.lean",
+          "blob": "71a761a9f211ef48bfbf429a44e71e8ad695a212"
+        },
+        {
+          "path": "proofs/mse-1416221.R1.H2.R1.H2.R1.H1.lean",
+          "blob": "18f5ec054c956f5230676522719843dee9dfc345"
+        }
+      ],
+      "source": "7f859c9c690fb40a2428a2e93a988997ad6564dc"
+    },
+    {
+      "name": "greatest-prime-array",
+      "files": [
+        {
+          "path": "reductions/oeis-a229609.R1.lean",
+          "blob": "052c16fc415161c22a64bc05efac586cea5f23a5"
+        },
+        {
+          "path": "reductions/oeis-a229609.R1.H1.R1.lean",
+          "blob": "afa2710ec4433fa118d7f283518726c361c6dbfa"
+        },
+        {
+          "path": "proofs/oeis-a229609.R1.H1.R1.H1.lean",
+          "blob": "75ac836404ce374139332c46066532c5a3966530"
+        },
+        {
+          "path": "proofs/oeis-a229609.R1.H2.lean",
+          "blob": "bbb585a72b11937ac1e386a23341c8d19307c58b"
+        }
+      ],
+      "source": "7f859c9c690fb40a2428a2e93a988997ad6564dc"
+    },
+    {
+      "name": "prime-neighbor-counts",
+      "files": [
+        {
+          "path": "reductions/oeis-a239669.R1.lean",
+          "blob": "b1d40cbe7b6ec2501c6f97f562595a24f8b7dd7a"
+        },
+        {
+          "path": "proofs/oeis-a239669.R1.H1.lean",
+          "blob": "0c3f15b7ae0d97ea56b3caf1411ffee9cb972b73"
+        }
+      ],
+      "source": "7f859c9c690fb40a2428a2e93a988997ad6564dc"
+    },
+    {
+      "name": "least-prime-array",
+      "files": [
+        {
+          "path": "reductions/oeis-a229610.R1.lean",
+          "blob": "82d056aba06fb4e8d499ade95700523abb30e78f"
+        },
+        {
+          "path": "proofs/oeis-a229610.R1.H1.lean",
+          "blob": "4f9570b769a5bfc9f4556b4746d3cb094f352bee"
+        },
+        {
+          "path": "proofs/oeis-a229610.R1.H2.lean",
+          "blob": "80b861ac0d2ce09879d19fccf724fda45b829d0e"
+        }
+      ],
+      "source": "7f859c9c690fb40a2428a2e93a988997ad6564dc"
+    },
+    {
+      "name": "karttunen",
+      "files": [
+        {
+          "path": "reductions/oeis-a335431.R1.lean",
+          "blob": "55bc80df1abcf601e5667075d79c59ca2c6631e4"
+        },
+        {
+          "path": "proofs/oeis-a335431.R1.H1.lean",
+          "blob": "2a802569bd926fc61510325f59d5302ff8f8b9a8"
+        },
+        {
+          "path": "reductions/oeis-a335431.R1.H2.R1.lean",
+          "blob": "fe7dda0d38b77c7fbd5a90ed1f9d24947ce33654"
+        },
+        {
+          "path": "proofs/oeis-a335431.R1.H2.R1.H1.lean",
+          "blob": "3c9f4ebb1089c3f5f43a0f53c044935ec1a2e626"
+        }
+      ],
+      "source": "7f859c9c690fb40a2428a2e93a988997ad6564dc"
+    }
+  ]
+}
