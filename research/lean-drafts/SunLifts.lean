@@ -35,14 +35,16 @@ end OMA.R_OeisA160324_conjecture1_R1
 
 /-! Two coprime natural-index dilations for a square, a pentagonal and a
 hexagonal number propagate positivity along two arithmetic progressions.
-The cutoffs ensure each descent stays within the parent's open tail. -/
+The cutoffs ensure each descent stays within the parent's open tail. The
+elementary `twice_poly` identity follows the proof already used in the
+registry's `proofs/OeisA160324.conjecture5.lean`. -/
 namespace OMA.R_OeisA160324_conjecture1_R1_H2_R1
 
 open OeisA160324
 
 def H1 : Prop := ∀ x y z : ℕ,
-  (∃ X Y Z : ℕ, X^2+pentagonal Y+hexagonal Z = 25*(x^2+pentagonal y+hexagonal z)+4) ∧
-  (∃ X Y Z : ℕ, X^2+pentagonal Y+hexagonal Z = 1369*(x^2+pentagonal y+hexagonal z)+228)
+  (∃ X Y Z : ℕ, X^2+OeisA160324.pentagonal Y+hexagonal Z = 25*(x^2+OeisA160324.pentagonal y+hexagonal z)+4) ∧
+  (∃ X Y Z : ℕ, X^2+OeisA160324.pentagonal Y+hexagonal Z = 1369*(x^2+OeisA160324.pentagonal y+hexagonal z)+228)
 
 def H2 : Prop := ∀ n : ℕ, 1000000 < n →
   (n/25 ≤ 1000000 ∨ n%25 ≠ 4) →
@@ -69,7 +71,7 @@ lemma square_bound (k t : ℕ) (hk : 4 ≤ k) : t^2 ≤ polygonalNumber k t := b
   have bound := mul_le_mul_of_nonneg_right hc ht
   exact_mod_cast (show (t:ℤ)^2 ≤ (polygonalNumber k t:ℤ) by nlinarith only [h,bound])
 
-lemma count_iff {n : ℕ} : 0 < a n ↔ ∃ x y z : ℕ, x^2+pentagonal y+hexagonal z = n := by
+lemma count_iff {n : ℕ} : 0 < a n ↔ ∃ x y z : ℕ, x^2+OeisA160324.pentagonal y+hexagonal z = n := by
   constructor
   · intro pos
     by_contra! no
@@ -77,7 +79,7 @@ lemma count_iff {n : ℕ} : 0 < a n ↔ ∃ x y z : ℕ, x^2+pentagonal y+hexago
     simp [no] at pos
   · rintro ⟨x,y,z,eqn⟩
     have hx : x ≤ n.sqrt := Nat.le_sqrt'.mpr (by omega)
-    have ys : y^2 ≤ pentagonal y := square_bound 5 y (by decide)
+    have ys : y^2 ≤ OeisA160324.pentagonal y := square_bound 5 y (by decide)
     have zs : z^2 ≤ hexagonal z := square_bound 6 z (by decide)
     have hy : y ≤ n.sqrt := Nat.le_sqrt'.mpr (by omega)
     have hz : z ≤ n.sqrt := Nat.le_sqrt'.mpr (by omega)
@@ -94,8 +96,8 @@ theorem main : H1 → H2 → OMA.R_OeisA160324_conjecture1_R1.H2 := by
   | h n ih =>
     intro hn
     have descend (D B : ℕ) (d : 1<D) (prev : 1000000<n/D) (rem : n%D=B)
-        (moves : ∀ x y z : ℕ, ∃ X Y Z : ℕ, X^2+pentagonal Y+hexagonal Z=
-          D*(x^2+pentagonal y+hexagonal z)+B) : 0<a n := by
+        (moves : ∀ x y z : ℕ, ∃ X Y Z : ℕ, X^2+OeisA160324.pentagonal Y+hexagonal Z=
+          D*(x^2+OeisA160324.pentagonal y+hexagonal z)+B) : 0<a n := by
       have step : D*(n/D)+B=n := by rw [add_comm,← rem,Nat.mod_add_div]
       obtain ⟨x,y,z,e⟩ := count_iff.mp (ih (n/D) (Nat.div_lt_self (by omega) d) prev)
       obtain ⟨X,Y,Z,E⟩ := moves x y z
@@ -109,21 +111,22 @@ theorem main : H1 → H2 → OMA.R_OeisA160324_conjecture1_R1.H2 := by
 end OMA.R_OeisA160324_conjecture1_R1_H2_R1
 
 
-/-! In completed-square coordinates the two boundary charts rotate the
-binary norm r²+3s² using 13²+3·20²=37². A third chart covers the square
-axis where both polygonal indices vanish. -/
+/-! For the dilation by five, a single affine map covers positive hexagonal
+indices. On its boundary the square index modulo three and pentagonal index
+modulo two determine the remaining formulas. For the dilation by 37 the two
+boundary formulas rotate the binary norm r²+3s² using 13²+3·20²=37². -/
 namespace Sun37
 
 open OeisA160324 OMA.R_OeisA160324_conjecture1_R1_H2_R1
 
-def value (x y z : ℕ) : ℕ := x^2+pentagonal y+hexagonal z
+def value (x y z : ℕ) : ℕ := x^2+OeisA160324.pentagonal y+hexagonal z
 
 def form (x y z : ℤ) := 24*x^2+(6*y-1)^2+3*(4*z-1)^2
 
 lemma completed (x y z : ℕ) : 24*(value x y z:ℤ)+4 = form x y z := by
   have hp := twice_poly 5 y (by decide)
   have hh := twice_poly 6 z (by decide)
-  simp only [value,pentagonal,hexagonal, Nat.cast_add,Nat.cast_pow,form]
+  simp only [value,OeisA160324.pentagonal,hexagonal, Nat.cast_add,Nat.cast_pow,form]
   linear_combination 12*hp+12*hh
 
 lemma of_scaled_form (S B x y z X Y Z : ℕ) (shift : (S:ℤ)*4=24*(B:ℤ)+4)
@@ -171,9 +174,9 @@ private lemma five_chart (x y z : ℕ) (A B C : ℤ) (hB : 0 ≤ B) (hC : 0 ≤ 
     ∃ X Y Z : ℕ, value X Y Z = 25 * value x y z + 4 := by
   refine ⟨A.natAbs, B.toNat, C.toNat, of_scaled_form 25 4 _ _ _ _ _ _ (by norm_num) ?_⟩
   simpa only [form, Int.natCast_natAbs, Int.toNat_of_nonneg hB,
-    Int.toNat_of_nonneg hC, sq_abs] using h
+    Int.toNat_of_nonneg hC, Nat.cast_ofNat, sq_abs] using h
 
-/-- A natural square, pentagonal and hexagonal representation lifts from n to 25n+4. -/
+/-- A natural square, OeisA160324.pentagonal and hexagonal representation lifts from n to 25n+4. -/
 theorem lift_five (x y z : ℕ) : ∃ X Y Z : ℕ, value X Y Z = 25 * value x y z + 4 := by
   cases z with
   | succ t =>
