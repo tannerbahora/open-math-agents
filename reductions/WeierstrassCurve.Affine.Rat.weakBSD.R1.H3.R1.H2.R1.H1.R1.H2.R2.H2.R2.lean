@@ -14,7 +14,7 @@ private theorem exp_neg_div_bound (c : ℝ) (hc : 0 < c) (n : ℕ) :
   have hf : 0 < (n.factorial : ℝ) := by exact_mod_cast Nat.factorial_pos n
   refine ⟨(n.factorial : ℝ) / c ^ n, div_nonneg hf.le (pow_nonneg hc.le _), ?_⟩
   intro y hy
-  have hp := Real.pow_div_factorial_le_exp (div_nonneg hc.le hy.le) n
+  have hp := Real.pow_div_factorial_le_exp (x := c/y) (div_nonneg hc.le hy.le) n
   rw [div_pow] at hp
   have hb := (div_le_iff₀ (pow_pos hy n)).mp ((div_le_iff₀ hf).mp hp)
   rw [Real.exp_neg, ← one_div, div_le_iff₀ (Real.exp_pos _)]
@@ -56,7 +56,7 @@ private theorem rapid_of_cusp_germ {F : ℝ → ℂ} {g : ℂ → ℂ} {c : ℝ}
   filter_upwards [self_mem_nhdsWithin, heq, hq.eventually hbound] with y hy he hb
   change 0 < y at hy
   have hnorm : ‖g (Real.exp (-(c / y)) : ℂ)‖ ≤ K * Real.exp (-(c / y)) := by
-    simpa [h0, Complex.norm_real, Real.norm_eq_abs, Real.abs_exp] using hb
+    simpa only [h0, sub_zero, Complex.norm_real, Real.norm_eq_abs, Real.abs_exp] using hb
   rw [← he, norm_mul, norm_pow, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hy] at hnorm
   have h := hnorm.trans (mul_le_mul_of_nonneg_left (hflat y hy) hK.le)
   have hmul : ‖F y‖ * y^2 ≤ (K*C*y^N) * y^2 := by
