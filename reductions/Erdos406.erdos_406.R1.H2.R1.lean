@@ -1,7 +1,7 @@
 import OMAReductions.R_Erdos406_erdos_406_R1
 import Mathlib
 
-/- At the exact ternary valuation of 2m+1, the low output digits are ones.
+/-! At the exact ternary valuation of 2m+1, the low output digits are ones.
 The following equally long block is an affine function of its odd cofactor.
 Only the higher tail of 4^m remains in the finiteness question. -/
 namespace OMA.R_Erdos406_erdos_406_R1_H2_R1
@@ -33,7 +33,7 @@ lemma digit_ne_two {n : ℕ} (good : Nat.digits 3 n ⊆ [0,1]) (i : ℕ) :
 lemma cofactor (m : ℕ) : ∃ j k : ℕ, 2*m+1=3^j*(2*k+1) ∧ (2*k+1)%3≠0 := by
   have extract (t : ℕ) (ht : t≠0) : ∃ j u : ℕ, t=3^j*u ∧ u%3≠0 := by
     induction t using Nat.strong_induction_on with
-    | ind t ih =>
+    | h t ih =>
       by_cases h : t%3=0
       · have hp : 0<t/3 := by omega
         obtain ⟨j,u,eqn,hu⟩ := ih (t/3) (Nat.div_lt_self (by omega) (by decide)) hp.ne'
@@ -45,7 +45,7 @@ lemma cofactor (m : ℕ) : ∃ j k : ℕ, 2*m+1=3^j*(2*k+1) ∧ (2*k+1)%3≠0 :=
   have hp (v : ℕ) : 3^v%2=1 := by
     induction v with
     | zero => rfl
-    | succ v ih => rw [pow_succ, Nat.mul_mod, ih]; decide
+    | succ v ih => rw [pow_succ, Nat.mul_mod, ih]
   have hpar : u%2=1 := calc
     u%2 = (3^j*u)%2 := by rw [Nat.mul_mod, hp]; simp
     _ = (2*m+1)%2 := congrArg (fun n : ℕ => n%2) e.symm
