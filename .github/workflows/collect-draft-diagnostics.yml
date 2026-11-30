@@ -22,6 +22,11 @@ jobs:
           import json, os, pathlib, re, subprocess
           changed = subprocess.check_output(["git", "diff", "--diff-filter=AM", "--name-only", "HEAD^", "HEAD", "--", "research/lean-drafts"], text=True)
           names = [pathlib.Path(x).name for x in changed.splitlines() if re.fullmatch(r"research/lean-drafts/[A-Za-z0-9_]+\.lean", x)]
+          manifest = "research/lean-drafts/recheck.json"
+          if manifest in changed.splitlines():
+              for name in json.loads(pathlib.Path(manifest).read_text()):
+                  if re.fullmatch(r"[A-Za-z0-9_]+\.lean", name) and (pathlib.Path(manifest).parent / name).is_file() and name not in names:
+                      names.append(name)
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
               print("names=" + json.dumps(names), file=out)
           PY
@@ -59,26 +64,40 @@ jobs:
           DRAFT: ${{ matrix.source }}
         run: |
           python3 - <<'PY'
-          import os, pathlib, re, resource, subprocess
+          import os, pathlib, re, signal, subprocess, time
           name = os.environ["DRAFT"]
           source = pathlib.Path("../research/lean-drafts") / name
           text = source.read_text()
           for module in re.findall(r"^import (FormalConjectures\.[^\s]+)\s*$", text, re.MULTILINE):
               subprocess.run(["lake", "build", module], check=True)
-          available = next(int(line.split()[1])*1024 for line in pathlib.Path("/proc/meminfo").read_text().splitlines() if line.startswith("MemAvailable:"))
-          memory_cap = min(7 * 1024**3, max(1024**3, available * 55 // 100))
-          def limit_memory():
-              resource.setrlimit(resource.RLIMIT_AS, (memory_cap, memory_cap))
+          def mem_available():
+              for line in pathlib.Path("/proc/meminfo").read_text().splitlines():
+                  if line.startswith("MemAvailable:"):
+                      return int(line.split()[1]) * 1024
+              return None
           report = pathlib.Path("../compiler-output.txt")
+          started = time.monotonic()
+          outcome = None
+          low_memory_samples = 0
           with report.open("w") as output:
-              try:
-                  run = subprocess.run(["lake", "env", "lean", str(source)], text=True, stdout=output,
-                                       stderr=subprocess.STDOUT, timeout=1500, preexec_fn=limit_memory)
-                  outcome = "compiled" if run.returncode == 0 else f"needs edits (compiler exit {run.returncode})"
-              except subprocess.TimeoutExpired:
-                  outcome = "needs review (compiler time limit)"
+              compiler = subprocess.Popen(["lake", "env", "lean", str(source)], text=True, stdout=output,
+                                          stderr=subprocess.STDOUT, start_new_session=True)
+              while compiler.poll() is None:
+                  available = mem_available()
+                  low_memory_samples = low_memory_samples + 1 if available is not None and available < 1024**3 else 0
+                  if time.monotonic() - started > 1500 or low_memory_samples >= 2:
+                      outcome = "needs review (compiler time limit)" if low_memory_samples < 2 else "needs review (runner memory pressure)"
+                      os.killpg(compiler.pid, signal.SIGTERM)
+                      try:
+                          compiler.wait(timeout=10)
+                      except subprocess.TimeoutExpired:
+                          os.killpg(compiler.pid, signal.SIGKILL)
+                          compiler.wait()
+                      break
+                  time.sleep(2)
+              if outcome is None:
+                  outcome = "compiled" if compiler.returncode == 0 else f"needs edits (compiler exit {compiler.returncode})"
           print(report.read_text()[-24000:])
-          print(f"Compiler memory limit {memory_cap // 1024**2} MiB")
           print(f"{name}: {outcome}")
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
               print(f"**{name}** {outcome}.", file=out)
