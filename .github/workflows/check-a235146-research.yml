@@ -4,10 +4,25 @@ on:
     branches: [check-oeis-a235146-lean]
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: a235146-research-check
   cancel-in-progress: true
 jobs:
+  previous-verdicts:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [46349576891, 46349606206, 46349640194]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verdict
+          run-id: ${{ matrix.run }}
+          github-token: ${{ github.token }}
+      - name: Print Lean diagnostics
+        run: python -c 'import json; d=json.load(open("verdict.json")); print(d.get("reason")); print(d.get("log"))'
   pinned-lean:
     runs-on: ubuntu-latest
     timeout-minutes: 50
@@ -17,7 +32,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             research/oeis-a235146/lean
-            statements
+            research/oeis-a235146/statement
       - uses: actions/checkout@v4
         with:
           repository: google-deepmind/formal-conjectures
@@ -39,7 +54,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p OMAStatements
-          cp ../statements/oeis-a235146.lean OMAStatements/S_oeis_a235146.lean
+          cp ../research/oeis-a235146/statement/oeis-a235146.lean OMAStatements/S_oeis_a235146.lean
           printf '\n[[lean_lib]]\nname = "OMAStatements"\nglobs = ["OMAStatements.+"]\n' >> lakefile.toml
           lake build OMAStatements.S_oeis_a235146
       - name: Check the separate mathematical lemmas
