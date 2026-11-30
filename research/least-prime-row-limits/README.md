@@ -50,3 +50,7 @@ Deterministic trial division calculates each true $p_{22}$. Hence $r_{22}\le c$.
 | 13 | 8673772156715390077953368409631621121 |
 
 The verifier checks all 959 prime certificates using exact arithmetic. Lucas certificates supply complete factorizations of $p-1$. The remaining primes have Proth certificates. Each prime used as a factor is itself certified, down to 2. The program checks the strict inequalities for all 300 transitions and computes both ends of the displayed intervals as rational numbers. Run `python verify_prime_rows.py` next to the data file. [Verification program](verify_prime_rows.py) · [Certificate data](prime_paths.json)
+
+## Formal verification
+
+The pinned Lean kernel has checked both finite bounds for all four rows and the implication from the two published prime-interval estimates to the claimed limits. Each audited theorem uses only the project’s allowed axioms. The two published analytic estimates still need formal proofs in the pinned library. [Finite lower bounds and analytic implication](https://github.com/tannerbahora/open-math-agents/actions/runs/46358578724/job/141648504009) · [Finite upper bounds and analytic implication](https://github.com/tannerbahora/open-math-agents/actions/runs/46358578724/job/141648503957)
