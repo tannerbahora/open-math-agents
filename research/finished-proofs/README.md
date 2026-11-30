@@ -1,0 +1,14 @@
+# Mathematical proofs and certificates
+
+The [submission tracker](https://github.com/tannerbahora/open-math-agents/tree/lefttosolve-submissions-20261129/research/submission-status) records what has reached the upstream project and what can earn points. This directory preserves the exact files used for independent verification.
+
+| Family | Mathematical result | Source or verification |
+| --- | --- | --- |
+| Three Kimberling prime arrays | Twelve certified six-decimal predictions. The finite enclosures and the implications from the published prime-gap estimates were checked in Lean. The ordinary proofs include those analytic estimates. | [Doubling](https://github.com/tannerbahora/open-math-agents/tree/research-kimberling-doubling-prime-limits/research/doubling-prime-row-limits) · [Greatest prime below three times the term](https://github.com/tannerbahora/open-math-agents/tree/research-kimberling-prime-row-limits/research/prime-array-limits) · [Least prime above three times the term](https://github.com/tannerbahora/open-math-agents/tree/research-kimberling-least-prime-limits/research/least-prime-row-limits) |
+| Sun's integer-root problem | The even degrees and the degrees $2^s+1$ for $s\ge2$ have no integer roots. The proof also determines the exact power of two in each evaluation at an odd integer. | [Theorems and executable check](https://github.com/tannerbahora/open-math-agents/tree/research-sun-integer-roots/research/sun-integer-roots) |
+| Reix's primality criterion | Explicit multiplicative-order restrictions and a quantitative bound for mixed-sign counterexamples. | [Derivation, Lean and examples](https://github.com/tannerbahora/open-math-agents/tree/research-reix-mixed-sign/research/reix-mixed-sign) |
+| Neighbors of primes | The sum of the prime-factor counts of $p-1$ and $p+1$ is at least six for every prime $p>13$. A specified prime-triple hypothesis would prove infinite occurrence of every value at least six. | [Proof and six exceptions](prime-neighbor-counts.md) |
+| Karttunen's fixed points | The prime, semiprime and triprime cases have been settled. A possible counterexample has an odd part with at least four prime factors. | [Argument and formal verification](karttunen/README.md) |
+| Nine polygonal-number triples | Exhaustive coverage for every integer from zero through 100 million in each of nine cases. | [Reproducible finite computation](polygonal-triples/README.md) |
+
+The [reductions](reductions) and [proofs](proofs) directories mirror the paths expected by Left to Solve. Some proofs depend on a proposed reduction that is available only on this fork. The [family verification run](https://github.com/tannerbahora/open-math-agents/actions/runs/46361977779) checks those exact files in order against the official Lean checker. Upstream first-solve credit requires the corresponding upstream merge.

@@ -1,0 +1,9 @@
+5,3,57 first hole=-1 cap=100000000 max y=32 at n=62835344 elapsed=0.916176
+7,3,34 first hole=-1 cap=100000000 max y=33 at n=53298843 elapsed=0.858454
+7,3,35 first hole=-1 cap=100000000 max y=29 at n=68862165 elapsed=1.48152
+7,3,36 first hole=-1 cap=100000000 max y=33 at n=28070094 elapsed=2.10691
+7,3,37 first hole=-1 cap=100000000 max y=33 at n=44693656 elapsed=2.73451
+7,3,38 first hole=-1 cap=100000000 max y=30 at n=48767939 elapsed=3.36599
+7,3,40 first hole=-1 cap=100000000 max y=32 at n=74560902 elapsed=3.99622
+7,3,43 first hole=-1 cap=100000000 max y=30 at n=76120564 elapsed=4.62213
+7,4,38 first hole=-1 cap=100000000 max y=33 at n=9296807 elapsed=0.775121
