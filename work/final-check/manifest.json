@@ -1,0 +1,22 @@
+{
+  "candidates": [
+    {
+      "head": "6613631d1fb99b924558319e380d5b01145d32d8",
+      "blob": "82d056aba06fb4e8d499ade95700523abb30e78f",
+      "path": "reductions/oeis-a229610.R1.lean",
+      "prerequisite": "statements/oeis-a229610.lean"
+    },
+    {
+      "head": "e28a922b5eb54b2de46f192688052b7a13bb4f3d",
+      "blob": "b1d40cbe7b6ec2501c6f97f562595a24f8b7dd7a",
+      "path": "reductions/oeis-a239669.R1.lean",
+      "prerequisite": "statements/oeis-a239669.lean"
+    },
+    {
+      "head": "99fc7eb8244ed05b4ebf44b9b1a58e5f805dc1c0",
+      "blob": "71a761a9f211ef48bfbf429a44e71e8ad695a212",
+      "path": "reductions/mse-1416221.R1.H2.R1.H2.R1.lean",
+      "prerequisite": "reductions/mse-1416221.R1.H2.R1.lean"
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+name: Collect exact proof preflight reports
+on:
+  push:
+    branches: [final-proof-preflight]
+    paths: [work/final-check/manifest.json]
+permissions:
+  contents: read
+jobs:
+  plan:
+    if: github.repository == 'tannerbahora/open-math-agents'
+    runs-on: ubuntu-latest
+    outputs:
+      base: ${{ steps.plan.outputs.base }}
+      items: ${{ steps.plan.outputs.items }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: work/final-check
+      - id: plan
+        run: |
+          set -euo pipefail
+          base=$(git ls-remote https://github.com/lefttosolve2/open-math-agents.git refs/heads/main | cut -f1)
+          [[ "$base" =~ ^[a-f0-9]{40}$ ]]
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          items=$(jq -c -e '.candidates | if type=="array" and length<=12 then . else error("invalid batch") end' work/final-check/manifest.json)
+          echo "items=$items" >> "$GITHUB_OUTPUT"
+  check:
+    needs: plan
+    if: needs.plan.outputs.items != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        candidate: ${{ fromJSON(needs.plan.outputs.items) }}
+    env:
+      BASE: ${{ needs.plan.outputs.base }}
+      CANDIDATE: ${{ toJSON(matrix.candidate) }}
+      ELAN_HOME: /mnt/oma/elan
+      OMA_FC: /mnt/oma/fc
+    defaults:
+      run:
+        working-directory: upstream
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: controls
+          persist-credentials: false
+          sparse-checkout: work/final-check
+      - uses: actions/checkout@v4
+        with:
+          repository: lefttosolve2/open-math-agents
+          ref: ${{ needs.plan.outputs.base }}
+          path: upstream
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            data
+            statements
+            reductions
+      - name: Confirm head, one-file diff, current incumbent, and official lint
+        id: lint
+        run: python3 -I ../controls/work/final-check/preflight.py prepare
+      - name: Pinned formal-conjectures
+        if: steps.lint.outputs.ok == '1'
+        id: fc
+        run: |
+          sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma
+          C=$(python3 -I -c 'import json;print(json.load(open("data/catalog.json"))["meta"]["upstreamCommit"])')
+          echo "commit=$C" >> "$GITHUB_OUTPUT"
+          git init -q "$OMA_FC" && cd "$OMA_FC"
+          git remote add origin https://github.com/google-deepmind/formal-conjectures
+          git fetch -q --depth 1 origin "$C" && git checkout -q FETCH_HEAD
+      # Read-only: the cache is filled on main by warm-lean-cache.yml, which every pull request can read. A cache saved
+      # from a pull request is visible to that pull request only (and a pull request could poison it), so none is saved.
+      - uses: actions/cache/restore@v4
+        if: steps.lint.outputs.ok == '1'
+        id: cache
+        with:
+          path: |
+            /mnt/oma/elan
+            /mnt/oma/fc/.lake
+          key: lean-mnt-v1-${{ steps.fc.outputs.commit }}
+      - name: Lean toolchain and Mathlib cache
+        if: steps.lint.outputs.ok == '1'
+        env:
+          HIT: ${{ steps.cache.outputs.cache-hit }}
+        run: |
+          echo "$ELAN_HOME/bin" >> "$GITHUB_PATH"
+          # The restored tree is complete (the warm job refuses to save one that would need building): nothing to fetch.
+          if [ "$HIT" = true ]; then echo "toolchain, Mathlib and formal-conjectures libraries restored"; exit 0; fi
+          # No cache yet for this pin (just changed): install and download, as the warm job does.
+          # Downloads from GitHub and Azure fail now and then (504s): retry each one before giving up.
+          retry() { for i in 1 2 3 4; do "$@" && return 0; echo "attempt $i failed: $*"; sleep $((i * 20)); done; return 1; }
+          if [ ! -x "$ELAN_HOME/bin/lake" ]; then
+            retry curl -sSfL --retry 3 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan-init.sh
+            retry sh /tmp/elan-init.sh -y --default-toolchain none
+          fi
+          cd "$OMA_FC" && retry "$ELAN_HOME/bin/lake" exe cache get
+      - name: Run the upstream kernel and axiom audit
+        if: steps.lint.outputs.ok == '1'
+        env:
+          FILE: ${{ steps.lint.outputs.path }}
+        run: |
+          rc=0
+          tools/check.sh "$FILE" "$RUNNER_TEMP/proof-preflight/verdict.json" || rc=$?
+          python3 -I ../controls/work/final-check/preflight.py finish "$rc"
+      - name: Save per-file verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: proof-preflight-${{ strategy.job-index }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/proof-preflight/report.json
+            ${{ runner.temp }}/proof-preflight/verdict.json
+          if-no-files-found: warn
+          retention-days: 14
