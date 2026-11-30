@@ -73,4 +73,4 @@ c++ -O2 -std=c++17 inverse_records.cpp -o inverse_records
 ./inverse_records 268435455 9
 ```
 
-The C++ output files record runs with the Microsoft compiler using `/O2 /EHsc /std:c++17`. These enumeration results and the mathematical argument give a computational disproof. The exhaustive minimality step has yet to be checked by the Lean kernel.
+The C++ output files record runs with the Microsoft compiler using `/O2 /EHsc /std:c++17`. Lean 4.33.1 has checked the complete disproof against the project statement, including the orbit, the finite search, and its coverage of all smaller inputs. The kernel reports only `propext`, `Classical.choice`, and `Quot.sound` for `OMA.disproof`. [Verified Lean source](https://github.com/tannerbahora/open-math-agents/blob/cc1fde99bce4a6a61c1e989d88e3798918427bfe/research/oeis-a235146/lean/Combined.lean) · [Pinned checker run](https://github.com/tannerbahora/open-math-agents/actions/runs/46352440411/job/141628807832)
