@@ -18,12 +18,17 @@ lemma weight_rec (n : ℕ) : weight n = cost (n%3) + weight (n/3) := by
   rw [Nat.digits_def' (by decide : 1 < 3) (Nat.pos_of_ne_zero hn)]
   by_cases h : n%3 = 0 <;> simp [h, cost, Nat.add_comm]
 
-lemma weight_drop (n j : ℕ) : weight (n / 3^j) ≤ weight n := by
-  induction j generalizing n with
-  | zero => simp
-  | succ j ih =>
+lemma weight_split (n k : ℕ) : weight n = weight (n%3^k) + weight (n/3^k) := by
+  induction k generalizing n with
+  | zero => simp [weight, Nat.mod_one]
+  | succ k ih =>
+    have full := weight_rec n
+    have low := weight_rec (n % (3 * 3^k))
+    rw [Nat.mod_mul_right_div_self,
+      Nat.mod_mod_of_dvd _ (dvd_mul_right 3 (3^k))] at low
+    have tail := ih (n/3)
     rw [pow_succ', ← Nat.div_div_eq_div_mul]
-    exact (ih (n/3)).trans (by have := weight_rec n; omega)
+    omega
 
 lemma digit_congr {a b i : ℕ} (h : a ≡ b [MOD 3^(i+1)]) : digit a i = digit b i := by
   unfold digit
@@ -34,18 +39,16 @@ lemma digit_congr {a b i : ℕ} (h : a ≡ b [MOD 3^(i+1)]) : digit a i = digit 
 lemma digit_of_block (n j i : ℕ) : digit (n / 3^j) i = digit n (j+i) := by
   simp [digit, pow_add, Nat.div_div_eq_div_mul]
 
-lemma hit_mem {n : ℕ} (h : Hit n) : 2 ∈ Nat.digits 3 n := by
+lemma no_hit {n : ℕ} (good : Nat.digits 3 n ⊆ [0,1]) (h : Hit n) : False := by
   obtain ⟨i, hi⟩ := h
   change n / 3^i % 3 = 2 at hi
-  rw [← Nat.getD_digits n i (by decide : 2 ≤ 3)] at hi
-  by_cases hlen : i < (Nat.digits 3 n).length
-  · rw [← hi]
-    simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlen]
-  · simp [List.getD_eq_getElem?_getD, List.getElem?_eq_none_iff.mpr (by omega : (Nat.digits 3 n).length ≤ i)] at hi
-
-lemma no_hit {n : ℕ} (good : Nat.digits 3 n ⊆ [0,1]) (h : Hit n) : False := by
-  have bad := good (hit_mem h)
-  simp at bad
+  rw [← Nat.getD_digits n i (by decide : 2 ≤ 3), List.getD_eq_getElem?_getD] at hi
+  cases hd : (Nat.digits 3 n)[i]? with
+  | none => simp [hd] at hi
+  | some d =>
+    simp [hd] at hi
+    have bad := good (List.mem_of_getElem? hd)
+    simp [hi] at bad
 
 /-- The exact integer quotient (4^(3^j)-1)/3^(j+1). -/
 def unitPart : ℕ → ℕ
@@ -188,12 +191,15 @@ def ordinaryStop (L H i a : ℕ) (s : ℕ × ℕ) : Bool :=
   decide ((L ≤ i ∧ exceptions (a%3^L)) ∨ (i ≤ H ∧ digit s.1 i = 2))
 
 def ordinaryNext (Q : ℕ) (s : ℕ × ℕ) (d : ℕ) : ℕ × ℕ :=
-  (s.1*s.2^d % Q, s.2^3 % Q)
+  (if d=0 then s.1 else s.1*s.2^d % Q, s.2^3 % Q)
 
-def ordinaryCheck (w L H : ℕ) : Bool :=
-  sieve (ordinaryStop L H) (ordinaryNext (3^(H+1))) H w 0 0 (1,4)
+def ordinaryCheck (w lo L H r : ℕ) : Bool :=
+  let Q := 3^(H+1)
+  sieve (ordinaryStop L H) (ordinaryNext Q)
+    (H-lo) w lo r (4^r % Q, 1+3^(lo+1)*unitMod Q lo)
 
-lemma ordinary_sound (w L H m : ℕ) (hw : weight m ≤ w) (hc : ordinaryCheck w L H = true) :
+lemma ordinary_sound (w lo L H m : ℕ) (hw : weight m ≤ w)
+    (hc : ordinaryCheck (w-weight (m%3^lo)) lo L H (m%3^lo) = true) :
     exceptions (m%3^L) ∨ Hit (4^m) := by
   let Q := 3^(H+1)
   let Inv := fun (i a : ℕ) (s : ℕ × ℕ) =>
@@ -213,20 +219,31 @@ lemma ordinary_sound (w L H m : ℕ) (hw : weight m ≤ w) (hc : ordinaryCheck w
   have step (i a : ℕ) (s : ℕ × ℕ) (d : ℕ) (hs : Inv i a s) :
       Inv (i+1) (a+3^i*d) (ordinaryNext Q s d) := by
     constructor
-    · change (s.1*s.2^d)%Q ≡ 4^(a+3^i*d) [MOD Q]
+    · change (if d=0 then s.1 else (s.1*s.2^d)%Q) ≡ 4^(a+3^i*d) [MOD Q]
+      split_ifs with hd
+      · simpa [hd] using hs.1
       rw [pow_add 4, pow_mul 4]
       exact (Nat.mod_modEq _ _).trans (hs.1.mul (hs.2.pow d))
     · change s.2^3%Q ≡ 4^(3^(i+1)) [MOD Q]
       rw [pow_succ 3 i, pow_mul 4]
       exact (Nat.mod_modEq _ _).trans (hs.2.pow 3)
-  have init : Inv 0 0 (1,4) := by constructor <;> rfl
-  simpa [P] using sieve_sound (Inv:=Inv) (P:=P) yes step H w 0 0 (1,4) m hw init hc
+  let r := m%3^lo
+  have left : weight (m/3^lo) ≤ w-weight r := by
+    have eqn := weight_split m lo
+    dsimp [r]
+    omega
+  have init : Inv lo r (4^r % Q, 1+3^(lo+1)*unitMod Q lo) := by
+    refine ⟨Nat.mod_modEq _ _, ?_⟩
+    rw [expand_four]
+    exact (Nat.ModEq.refl 1).add ((Nat.ModEq.refl _).mul (unitMod_ok Q lo))
+  simpa only [P, r, Nat.mod_add_div] using sieve_sound (Inv:=Inv) (P:=P) yes step
+    (H-lo) (w-weight r) lo r _ (m/3^lo) left init hc
 
-theorem certified_sparse (w L H : ℕ) (hL : 6 ≤ L)
-    (ordinary : ordinaryCheck w L H = true)
+theorem certified_sparse (w L : ℕ) (hL : 6 ≤ L)
+    (ordinary : ∀ m, weight m ≤ w → exceptions (m%3^L) ∨ Hit (4^m))
     (linear : ∀ r, exceptions r → linearCheck w L r = true)
     (m : ℕ) (hw : weight m ≤ w) : exceptions m ∨ Hit (4^m) := by
-  rcases ordinary_sound w L H m hw ordinary with small | found
+  rcases ordinary m hw with small | found
   · let r := m%3^L
     have hr : exceptions r := small
     by_cases he : m = r
@@ -247,9 +264,9 @@ theorem certified_sparse (w L H : ℕ) (hL : 6 ≤ L)
       (Nat.pow_le_pow_right (by decide) hj)
     have hd : m / 3^j = u := by
       rw [em, Nat.add_comm, Nat.mul_add_div (by positivity), Nat.div_eq_of_lt rsmall, Nat.add_zero]
-    have wu := weight_drop m j
+    have wu := weight_split m j
     rw [hd] at wu
-    obtain ⟨i,hi,h2⟩ := linear_sound w L r u (wu.trans hw)
+    obtain ⟨i,hi,h2⟩ := linear_sound w L r u (by omega)
       (fun h => hunit (Nat.dvd_of_mod_eq_zero h)) (linear r hr)
     have block := (moving_block r u hj bound).of_dvd
       (show 3^(i+1) ∣ 3^L from pow_dvd_pow _ (by omega))
@@ -257,19 +274,45 @@ theorem certified_sparse (w L H : ℕ) (hL : 6 ≤ L)
     exact ⟨j+1+i, (digit_of_block (4^m) (j+1) i).symm.trans ((digit_congr block).trans h2)⟩
   · exact Or.inr found
 
+/-- A slice resumes at the already classified exceptional residue. All other
+low residues have a forbidden digit from an earlier slice. -/
+def slice (b r : ℕ) : Bool :=
+  if r < 3^(4*b) then ordinaryCheck (6-weight r) (4*b) (4*(b+1)) (4*b+55) r else true
+
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 0 in
-theorem certificate_six : ordinaryCheck 6 48 135 = true ∧
+theorem certificate_six : (∀ b < 12, slice b 0 = true ∧ slice b 1 = true ∧ slice b 4 = true) ∧
     linearCheck 6 48 0 = true ∧ linearCheck 6 48 1 = true ∧ linearCheck 6 48 4 = true := by
-  decide +kernel
+  refine ⟨?_, by decide +kernel⟩
+  intro b hb
+  interval_cases b <;> refine ⟨?_, ?_, ?_⟩ <;> decide +kernel
 
 set_option maxRecDepth 4096 in
 theorem sparse_six (m : ℕ) (hm : weight m ≤ 6) (hg : Nat.digits 3 (4^m) ⊆ [0,1]) :
     m=0 ∨ m=1 ∨ m=4 := by
   obtain ⟨co,c0,c1,c4⟩ := certificate_six
   have all r (h : exceptions r) : linearCheck 6 48 r = true := by
-    rcases h with rfl | rfl | rfl <;> assumption
-  exact (certified_sparse 6 48 135 (by decide) co all m hm).resolve_right (no_hit hg)
+    rcases h with rfl | rfl | rfl
+    · exact c0
+    · exact c1
+    · exact c4
+  have ordinary (m : ℕ) (hw : weight m ≤ 6) : exceptions (m%3^48) ∨ Hit (4^m) := by
+    have upto (b : ℕ) (hb : b ≤ 12) : exceptions (m%3^(4*b)) ∨ Hit (4^m) := by
+      induction b with
+      | zero => exact Or.inl (by simp [exceptions, Nat.mod_one])
+      | succ b ih =>
+        rcases ih (by omega) with low | done
+        · obtain ⟨h0,h1,h4⟩ := co b (by omega)
+          have h : slice b (m%3^(4*b)) = true := by
+            rcases low with h | h | h <;> rw [h]
+            · exact h0
+            · exact h1
+            · exact h4
+          rw [slice, if_pos (Nat.mod_lt _ (by positivity))] at h
+          exact ordinary_sound 6 (4*b) (4*(b+1)) (4*b+55) m hw h
+        · exact Or.inr done
+    exact upto 12 (by decide)
+  exact (certified_sparse 6 48 (by decide) ordinary all m hm).resolve_right (no_hit hg)
 
 /-- The residue 397 modulo 486 is preserved when the exponent is tripled.
 The modulus keeps the parity needed to recover the quotient directly. -/
