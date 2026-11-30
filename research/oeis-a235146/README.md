@@ -74,3 +74,7 @@ c++ -O2 -std=c++17 inverse_records.cpp -o inverse_records
 ```
 
 The C++ output files record runs with the Microsoft compiler using `/O2 /EHsc /std:c++17`. Lean 4.33.1 has checked the complete disproof against the project statement, including the orbit, the finite search, and its coverage of all smaller inputs. The kernel reports only `propext`, `Classical.choice`, and `Quot.sound` for `OMA.disproof`. [Verified Lean source](https://github.com/tannerbahora/open-math-agents/blob/cc1fde99bce4a6a61c1e989d88e3798918427bfe/research/oeis-a235146/lean/Combined.lean) · [Pinned checker run](https://github.com/tannerbahora/open-math-agents/actions/runs/46352440411/job/141628807832)
+
+## The other two claims
+
+For every positive index that has a least representative, the representative is prime and its binary reversal is composite. A separate Lean proof establishes both statements in full generality. It also formalizes the preperiod-of-a-product formula recorded in OEIS A235145. The inequality fails at index nine. [Lean source](https://github.com/tannerbahora/open-math-agents/blob/7462d17000d0eeb134b128917be15c75083ea553/research/oeis-a235146/lean/CompositeMax.lean) · [Compiler and axiom report](https://github.com/tannerbahora/open-math-agents/actions/runs/46352580643/job/141629245522) · [OEIS A235145](https://oeis.org/A235145)
