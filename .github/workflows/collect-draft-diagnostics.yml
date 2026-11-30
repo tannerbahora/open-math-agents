@@ -59,19 +59,29 @@ jobs:
           DRAFT: ${{ matrix.source }}
         run: |
           python3 - <<'PY'
-          import os, pathlib, re, subprocess
+          import os, pathlib, re, resource, subprocess
           name = os.environ["DRAFT"]
           source = pathlib.Path("../research/lean-drafts") / name
           text = source.read_text()
           for module in re.findall(r"^import (FormalConjectures\.[^\s]+)\s*$", text, re.MULTILINE):
               subprocess.run(["lake", "build", module], check=True)
-          run = subprocess.run(["lake", "env", "lean", str(source)], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-          print(run.stdout)
-          outcome = "compiled" if run.returncode == 0 else f"needs edits (compiler exit {run.returncode})"
+          available = next(int(line.split()[1])*1024 for line in pathlib.Path("/proc/meminfo").read_text().splitlines() if line.startswith("MemAvailable:"))
+          memory_cap = min(7 * 1024**3, max(1024**3, available * 55 // 100))
+          def limit_memory():
+              resource.setrlimit(resource.RLIMIT_AS, (memory_cap, memory_cap))
+          report = pathlib.Path("../compiler-output.txt")
+          with report.open("w") as output:
+              try:
+                  run = subprocess.run(["lake", "env", "lean", str(source)], text=True, stdout=output,
+                                       stderr=subprocess.STDOUT, timeout=1500, preexec_fn=limit_memory)
+                  outcome = "compiled" if run.returncode == 0 else f"needs edits (compiler exit {run.returncode})"
+              except subprocess.TimeoutExpired:
+                  outcome = "needs review (compiler time limit)"
+          print(report.read_text()[-24000:])
+          print(f"Compiler memory limit {memory_cap // 1024**2} MiB")
           print(f"{name}: {outcome}")
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
               print(f"**{name}** {outcome}.", file=out)
-          pathlib.Path("../compiler-output.txt").write_text(run.stdout)
           PY
       - uses: actions/upload-artifact@v4
         with:
