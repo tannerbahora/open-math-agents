@@ -93,10 +93,11 @@ theorem perm_one : A332211 1 = 2 := by
   let P := fun p : ℕ => p.Prime ∧ ¬ IsMersennePrime p
   have ht : P 2 := ⟨Nat.prime_two, two_not_mersenne⟩
   have hcount : Nat.count P 2 = 0 := by
-    simp [Nat.count_succ, P, show 2 = 1 + 1 by decide, show 1 = 0 + 1 by decide]
+    rw [Nat.count_succ P 1, Nat.count_succ P 0]
+    simp [P, Nat.not_prime_zero, Nat.not_prime_one]
   have hh := Nat.nth_count ht
   rw [hcount] at hh
-  simpa [A332211, nonMersennePrime, P] using hh
+  simpa [A332211, nonMersennePrime, P, Nat.not_prime_one] using hh
 
 theorem perm_prime_or_zero (j : ℕ) : (A332211 j).Prime ∨ A332211 j = 0 := by
   unfold A332211
@@ -267,7 +268,7 @@ private theorem weight_ne_one {f : ℕ → ℕ} (hf : ∀ p : ℕ, p.Prime → f
 private theorem prime_preimage {f : ℕ → ℕ} (hf : ∀ p : ℕ, p.Prime → f p ≠ 1)
     {n : ℕ} (h : (weight f n).Prime) : n.Prime := by
   by_cases hl : n ≤ 1
-  · interval_cases n <;> simp [weight] at h
+  · interval_cases n <;> simp [weight, Nat.not_prime_one] at h
   obtain ⟨p,hp,m,rfl⟩ := Nat.exists_prime_and_dvd (show n ≠ 1 by omega)
   have hm : m ≠ 0 := by intro hz; simp [hz] at hl
   rw [weight_mul f hp.ne_zero hm, weight_prime f hp] at h
