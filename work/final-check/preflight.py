@@ -18,9 +18,13 @@ receipt = dict(base=BASE, head=C["head"], path=P, blob=C["blob"])
 
 def gh(path):
     req = urllib.request.Request("https://api.github.com/repos/" + path,
-        headers={"User-Agent": "proof-preflight", "Accept": "application/vnd.github+json"})
-    with urllib.request.urlopen(req, timeout=35) as response:
-        return json.load(response)
+        headers={"User-Agent": "proof-preflight", "Accept": "application/vnd.github+json",
+                 "Authorization": "Bearer " + os.environ["PREFLIGHT_READ_TOKEN"]})
+    try:
+        with urllib.request.urlopen(req, timeout=35) as response:
+            return json.load(response)
+    except (urllib.error.URLError, TimeoutError) as exc:
+        hold(f"Could not verify the GitHub comparison ({exc!s}).", "fault")
 
 def git(*args):
     return subprocess.check_output(["git", *args])

@@ -5,12 +5,6 @@
       "blob": "7e913ceee4af65d9c61836b069306d4273cdc3bb",
       "path": "reductions/oeis-a229607.R1.lean",
       "prerequisite": "statements/oeis-a229607.lean"
-    },
-    {
-      "head": "69ffb7e5bc60a74ca562b447bd9b83df3df724fa",
-      "blob": "b0bea13709f566ecaa539295f0a6cf1c78f56515",
-      "path": "proofs/Erdos406.erdos_406.R1.H1.lean",
-      "prerequisite": "reductions/Erdos406.erdos_406.R1.lean"
     }
   ]
 }
