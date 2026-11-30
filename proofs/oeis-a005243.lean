@@ -16,26 +16,21 @@ private theorem double_prefix (y : ℕ) :
     (∑ i ∈ range (y + 1), i) * 2 = y * (y + 1) := by
   simpa [Nat.mul_comm] using sum_range_id_mul_two (y + 1)
 
-private theorem double_block (x y : ℕ) (hx : 0 < x) (hxy : x ≤ y) :
+private theorem double_block (x y : ℕ) (hxy : x ≤ y) :
     (∑ i ∈ Icc x y, i) * 2 = (y - x + 1) * (x + y) := by
-  obtain ⟨a, rfl⟩ := Nat.exists_eq_add_of_le (show 1 ≤ x by omega)
-  obtain ⟨b, rfl⟩ := Nat.exists_eq_add_of_le hxy
-  have he : Ico (1+a) (1+a+b+1) = Icc (1+a) (1+a+b) := by
-    ext i
-    simp only [mem_Ico, mem_Icc]
-    omega
-  have h := sum_range_add_sum_Ico (fun i : ℕ => i) (show 1+a ≤ 1+a+b+1 by omega)
-  rw [he] at h
-  have h₁ := double_prefix a
-  rw [Nat.add_comm a 1] at h₁
-  have h₂ := double_prefix (1+a+b)
-  rw [show 1+a+b-(1+a) = b by omega]
-  nlinarith
+  obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le hxy
+  clear hxy
+  simp only [Nat.add_sub_cancel_left]
+  induction t with
+  | zero => simp [Nat.mul_two]
+  | succ t ih =>
+    rw [Nat.add_succ, sum_Icc_succ_top (show x ≤ x+t+1 by omega)]
+    nlinarith
 
 private theorem block_ne_pow (x y e : ℕ) (hx : 0 < x) (hxy : x < y) :
     (∑ i ∈ Icc x y, i) ≠ 2^e := by
   intro h
-  have hfac := double_block x y hx hxy.le
+  have hfac := double_block x y hxy.le
   rw [h, ← pow_succ] at hfac
   have odd_factor {d : ℕ} (hd : Odd d) (hdiv : d ∣ 2^(e+1)) : d = 1 :=
     ((Nat.coprime_two_right.mpr hd).pow_right _).eq_one_of_dvd hdiv
@@ -96,10 +91,9 @@ theorem missing_in_interval {S : Set ℕ}
       exact mem (hx.trans_le h₁) (h₂.trans hy.le)
     rw [he] at hsum
     have hpow : N = 2^(2*e+1) := by
-      calc
-        N = 2*(2^e)^2 := rfl
-        _ = 2^(e*2)*2 := by rw [pow_mul]; ring
-        _ = 2^(2*e+1) := by rw [pow_succ 2 (2*e), Nat.mul_comm 2 e]
+      dsimp [N, v]
+      rw [pow_succ 2 (2*e), Nat.mul_comm 2 e, pow_mul]
+      ring
     exact block_ne_pow x y (2*e+1) (by omega) hxy (hsum.trans hpow)
   · let A := (Icc x y).filter (· ∈ S)
     have hA : A ⊆ range (y+1) := by
@@ -129,10 +123,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a005243.main := by
   intro S rule
   apply Set.infinite_of_forall_exists_gt
   intro K
-  have gen (m : ℕ) (hm : m ∈ S) (hlarge : 2 < m) := (rule m).mp hm
   obtain ⟨z,hz,-,hout⟩ := OMA.HofstadterOmissions.missing_in_interval (S := S) (by
     intro m hm hlarge
-    rcases gen m hm hlarge with h | h | ⟨x,-,y,-,hxy,hy,hs⟩
+    rcases (rule m).mp hm with h | h | ⟨x,-,y,-,hxy,hy,hs⟩
     · omega
     · omega
     · exact ⟨x,y,hxy,hy,hs⟩) K
