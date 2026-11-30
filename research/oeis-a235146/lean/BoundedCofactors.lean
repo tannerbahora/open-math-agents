@@ -277,9 +277,13 @@ theorem window_six (j k m : ℕ) (hj : 5 ≤ j) (h : 2*m+1=3^j*(2*k+1)) :
     (4^m/3^(j+1)) % 729 = (198+397*k)%729 :=
   window_certificate 5 198 729 (by decide) (by decide) j k m hj h
 
+set_option exponentiation.threshold 1024 in
+set_option maxRecDepth 4096 in
+lemma width_seven_origin : 2^(3^6-1)/3^(6+1) ≡ 927 [MOD 2187] := by decide +kernel
+
 theorem window_seven (j k m : ℕ) (hj : 6 ≤ j) (h : 2*m+1=3^j*(2*k+1)) :
     (4^m/3^(j+1)) % 2187 = (927+1855*k)%2187 :=
-  window_certificate 6 927 2187 (by decide) (by decide) j k m hj h
+  window_certificate 6 927 2187 (by decide) width_seven_origin j k m hj h
 
 end Cofactor406
 
@@ -311,7 +315,7 @@ theorem excluded_sixth (j k m : ℕ) (hmk : 2*m+1=3^j*(2*k+1))
 
 theorem excluded_seventh (j k m : ℕ) (hmk : 2*m+1=3^j*(2*k+1))
     (hj : 6 ≤ j) (hk : k ≡ 84 [MOD 2187]) : 4^m/3^(j+7)%3=2 :=
-  excluded_class (w:=6) (R:=927) (r:=84) (i:=6) (by decide) hmk hj hk (by decide) (by decide)
+  excluded_class (w:=6) (R:=927) (r:=84) (i:=6) width_seven_origin hmk hj hk (by decide) (by decide)
 
 /-- Appending one low ternary digit gives the cofactor-seven family. -/
 def sevenFamily : ℕ → ℕ
@@ -411,12 +415,17 @@ lemma origin_mod (w : ℕ) :
       fastPow (3^(w+1)*3^(w+1)) 2 (3^w-1) / 3^(w+1) := by
   rw [fastPow_spec, Nat.mod_mul_right_div_self]
 
-set_option maxRecDepth 8192 in
+lemma origin_certificate (w v M : ℕ) (hm : 3^(w+1)=M)
+    (hv : fastPow (3^(w+1)*3^(w+1)) 2 (3^w-1) / 3^(w+1) = v%M) :
+    2^(3^w-1)/3^(w+1) ≡ v [MOD M] := calc
+  (2^(3^w-1)/3^(w+1)) % M = (2^(3^w-1)/3^(w+1)) % 3^(w+1) :=
+    congrArg (fun p : ℕ => (2^(3^w-1)/3^(w+1)) % p) hm.symm
+  _ = fastPow (3^(w+1)*3^(w+1)) 2 (3^w-1) / 3^(w+1) := origin_mod w
+  _ = v%M := hv
+
 lemma width_eighteen :
-    2^(3^17-1)/3^(17+1) ≡ 328582368 [MOD 387420489] := by
-  change (2^(3^17-1)/3^(17+1)) % 3^(17+1) = 328582368%387420489
-  rw [origin_mod]
-  decide +kernel
+    2^(3^17-1)/3^(17+1) ≡ 328582368 [MOD 387420489] :=
+  origin_certificate 17 328582368 387420489 (by decide) (by decide +kernel)
 
 def upperCertificate (K : ℕ) : Bool :=
   (List.range K).all fun k =>
