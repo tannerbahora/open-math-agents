@@ -47,7 +47,7 @@ D=\frac{425}{230\cdot10^9}+\frac{2975}{250\cdot10^9}
 =\frac{366541835972306182489}{19387926082742068935000000000}
 <1.9\cdot10^{-8}.
 \]
-For every row the finite certificate gives \(L(1-D)>0.3\).
+For each of the four displayed rows, its finite certificate gives \(L(1-D)>0.3\).
 
 We prove by induction that \(r_k\ge L\prod_{j=450}^{k-1}(1-d_j)\) for all \(k\ge450\). The base case is the finite prime path. For the inductive step the product is at least \(1-\sum_{j=450}^{k-1}d_j\ge1-D\), since every factor lies in \([0,1]\). Therefore \(p_k>0.3\cdot2^{k+1}\). Put \(X=2p_k\), so \(X>1.2\cdot2^k>\exp(sk)\).
 
@@ -59,3 +59,13 @@ Consequently \(p_{k+1}\ge X(1-d_k)\). Division by \(2^{k+2}\) completes the indu
 ## Verification
 
 Run `python verify.py` from this directory to check the recorded primality certificates, all 1,800 lower path steps, the four exact upper orbits and the rational inequalities. The ordinary mathematical proof uses the two published prime estimates above.
+
+## Formal verification
+
+Lean checked all four finite lower bounds, including the 1,800 steps in the certified paths, and all four finite upper bounds. Lean also checked the implication from the two published prime-interval estimates to the stated six-decimal bounds. The formal proof still requires implementations of those two published estimates. [All four finite lower bounds](https://github.com/tannerbahora/open-math-agents/actions/runs/46361569090/job/141657878649) · [Four finite upper bounds](https://github.com/tannerbahora/open-math-agents/actions/runs/46358578724/job/141648503935) · [Official checker for the reduction](https://github.com/tannerbahora/open-math-agents/actions/runs/46361101322/job/141656254157)
+
+## Positivity and growth across rows
+
+Let \(s_r\) be the first prime in row \(r\), let \(F\) denote the successor rule above, and set \(d=2\). Passing to the next row removes \(s_r\) from the unused primes and cannot add any primes back. Each finite set of rows leaves infinitely many primes unused by the reciprocal-sum argument above. Thus the starts \(s_r\) strictly increase and tend to infinity.
+
+The successor rule is nondecreasing. For a fixed \(m\), eventually \(s_r\ge F^m(2)\), so \(F^k(s_r)\ge F^{k+m}(2)\) for every \(k\). Divide by \(d^{k+1}\) and take the limit in \(k\). We obtain \(c_r\ge d^m c_0\) for all sufficiently large \(r\). The certified first-row bound gives \(c_0>0\). Taking \(m=0\) gives positivity in every row, and taking \(m\) arbitrarily large proves \(c_r\to+\infty\) across the rows. This is an ordinary proof using the bounds above.
