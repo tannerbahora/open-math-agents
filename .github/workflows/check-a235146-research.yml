@@ -9,20 +9,6 @@ concurrency:
   group: a235146-research-check
   cancel-in-progress: true
 jobs:
-  previous-verdicts:
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        run: [46349576891, 46349606206, 46349640194]
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: verdict
-          run-id: ${{ matrix.run }}
-          github-token: ${{ github.token }}
-      - name: Print Lean diagnostics
-        run: python -c 'import json; d=json.load(open("verdict.json")); print(d.get("reason")); print(d.get("log"))'
   pinned-lean:
     runs-on: ubuntu-latest
     timeout-minutes: 50
@@ -57,17 +43,15 @@ jobs:
           cp ../research/oeis-a235146/statement/oeis-a235146.lean OMAStatements/S_oeis_a235146.lean
           printf '\n[[lean_lib]]\nname = "OMAStatements"\nglobs = ["OMAStatements.+"]\n' >> lakefile.toml
           lake build OMAStatements.S_oeis_a235146
-      - name: Check the separate mathematical lemmas
+      - name: Check the complete counterexample and print its axioms
         working-directory: fc
         shell: bash
         run: |
-          set -u
-          failure=0
-          for source in ../research/oeis-a235146/lean/*.lean; do
-            module=$(basename "$source")
-            cp "$source" "$module"
-            echo "::group::$module"
-            lake env lean "$module" || failure=1
-            echo "::endgroup::"
-          done
-          exit "$failure"
+          cp ../research/oeis-a235146/lean/Combined.lean Combined.lean
+          printf '\n#print axioms OMA.disproof\n' >> Combined.lean
+          lake env lean Combined.lean
+      - name: Check the separate Erdős cofactor result
+        if: always() && !cancelled()
+        working-directory: fc
+        shell: bash
+        run: lake env lean ../research/oeis-a235146/lean/CheckCofactorAll.lean
