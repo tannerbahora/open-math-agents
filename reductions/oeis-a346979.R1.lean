@@ -1,19 +1,12 @@
 import OMAStatements.S_oeis_a346979
 import Mathlib
 
-/- Decimal descendants beyond zero separate into a depth bound and a finite
-count at each positive prefix. The zero root is the classical finite
-right-truncatable-prime tree. -/
+/- A cap of 83 on the whole tree is equivalent to a finite test through depth 84.
+Classical right-truncatable roots satisfy the cap, and an occupied-block
+count plus the Chebyshev estimate gives the natural-density assertion. -/
 namespace OMA.R_oeis_a346979_R1
 
 open Filter Topology OMA.S_oeis_a346979
-
-/-- The first decimal child on any nonempty prime descendant chain. -/
-private theorem first_child {n m : ℕ} (h : IsDesc n m) : ∃ p : ℕ, p.Prime ∧ p/10 = n := by
-  obtain ⟨j, hj, hroot, hprime⟩ := h
-  obtain ⟨i, rfl⟩ : ∃ i, j = i+1 := ⟨j-1, by omega⟩
-  refine ⟨m / 10^i, hprime i (by omega), ?_⟩
-  rwa [Nat.div_div_eq_div_mul, ← pow_succ]
 
 private theorem primes_dilute :
     Tendsto (fun N : ℕ => (Nat.primeCounting (20*N) : ℝ) / N) atTop (𝓝 0) := by
@@ -36,7 +29,8 @@ private theorem primes_dilute :
       simpa only [Nat.floor_natCast] using h
     _ = _ := by push_cast; ring
 
-private theorem density :
+private theorem density_of_occupied
+    (bound : ∀ N : ℕ, 1 ≤ N → Set.ncard {k : ℕ | k ≤ N ∧ a k ≠ 0} ≤ Nat.primeCounting (20*N)) :
     Tendsto (fun N : ℕ => (Set.ncard {k : ℕ | k ≤ N ∧ a k = 0} : ℝ) / N)
       atTop (𝓝 1) := by
   classical
@@ -44,15 +38,10 @@ private theorem density :
   let emptyRoots (N : ℕ) := (Finset.range (N+1)).filter (fun n => a n = 0)
   have occupied_le_primes (N : ℕ) (hN : 1 ≤ N) :
       (occupied N).card ≤ Nat.primeCounting (20*N) := by
-    classical
-    rw [← Nat.primesLE_card_eq_primeCounting]
-    apply (Finset.card_le_card ?_).trans (Finset.card_image_le (f := fun p : ℕ => p / 10))
-    intro n hn
-    have hn' : n ≤ N ∧ a n ≠ 0 := by simpa [occupied, Nat.lt_succ_iff] using hn
-    obtain ⟨m, hm⟩ := Set.encard_ne_zero.mp hn'.2
-    obtain ⟨p, hp, he⟩ := first_child hm
-    refine Finset.mem_image.mpr ⟨p, Nat.mem_primesLE.mpr ⟨?_, hp⟩, he⟩
-    omega
+    have heq : {k : ℕ | k ≤ N ∧ a k ≠ 0} = (occupied N : Set ℕ) := by
+      ext k
+      simp [occupied, Nat.lt_succ_iff]
+    simpa only [heq, Set.ncard_coe_finset] using bound N hN
   have negligible : Tendsto (fun N : ℕ => ((occupied N).card : ℝ) / N) atTop (𝓝 0) := by
     apply squeeze_zero' (Eventually.of_forall (fun n => by positivity)) ?_ primes_dilute
     filter_upwards [eventually_ge_atTop 1] with N hN
@@ -161,41 +150,102 @@ private lemma desc_trans {a b c : ℕ} (hab : IsDesc a b) (hbc : IsDesc b c) : I
     · rw [show d = j+(d-j) by omega, pow_add, ← Nat.div_div_eq_div_mul, hb]
       exact hpa (d-j) (by omega)
 
-/-- Chains descending from a positive root stop within 83 digits. -/
-def H1 : Prop := ∀ n m j : ℕ, 0 < n → ¬ IsDesc 0 n → 1 ≤ j → m/10^j = n →
-  (∀ i < j, (m/10^i).Prime) → j ≤ 83
+private theorem cap_of_window (n C : ℕ)
+    (h : Set.ncard {m : ℕ | ∃ j : ℕ, 1 ≤ j ∧ j ≤ C+1 ∧ m/10^j = n ∧
+      ∀ i < j, (m/10^i).Prime} ≤ C) : a n ≤ C := by
+  let window (n D : ℕ) : Set ℕ :=
+    {m | ∃ j : ℕ, 1 ≤ j ∧ j ≤ D ∧ m/10^j = n ∧ ∀ i < j, (m/10^i).Prime}
 
-/-- Count only the finite window of the first 83 levels of each positive root. -/
-def H2 : Prop := ∀ n : ℕ, 0 < n → ¬ IsDesc 0 n →
-  Set.ncard {m : ℕ | ∃ j : ℕ, 1 ≤ j ∧ j ≤ 83 ∧ m/10^j = n ∧
-    ∀ i < j, (m/10^i).Prime} ≤ 83
-
-theorem main : H1 → H2 → type_of% @OMA.S_oeis_a346979.main := by
-  intro depth count
-  refine ⟨?_, density⟩
-  intro n
-  by_cases hn : n = 0
-  · simpa only [hn] using root_zero_bound
-  have positive : 0 < n := Nat.pos_of_ne_zero hn
-  by_cases ht : IsDesc 0 n
-  · have sub : {m | IsDesc n m} ⊆ {m | IsDesc 0 m} := fun _ hm => desc_trans ht hm
-    exact (Set.encard_mono sub).trans root_zero_bound
-  let short := {m : ℕ | ∃ j : ℕ, 1 ≤ j ∧ j ≤ 83 ∧ m/10^j = n ∧ ∀ i < j, (m/10^i).Prime}
-  have eq : {m | IsDesc n m} = short := by
-    ext m
-    constructor
-    · rintro ⟨j,hj,hr,hp⟩
-      exact ⟨j,hj,depth n m j positive ht hj hr hp,hr,hp⟩
-    · rintro ⟨j,hj,_,hr,hp⟩
-      exact ⟨j,hj,hr,hp⟩
-  have finite : short.Finite := by
-    apply (Set.finite_Iio ((n+1)*10^83)).subset
+  have window_finite (n D : ℕ) : (window n D).Finite := by
+    apply (Set.finite_Iio ((n+1)*10^D)).subset
     rintro m ⟨j,_,hj,hr,_⟩
     have less : m/10^j < n+1 := by omega
     have bound := (Nat.div_lt_iff_lt_mul (by positivity : 0 < 10^j)).mp less
     exact bound.trans_le (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by decide) hj))
-  change ({m | IsDesc n m} : Set ℕ).encard ≤ 83
+
+  let ancestorAt (m j k : ℕ) : ℕ := m/10^(j-k)
+
+  have cut (m j k i : ℕ) (hk : k ≤ j) (hi : i ≤ k) :
+      ancestorAt m j k / 10^i = ancestorAt m j (k-i) := by
+    unfold ancestorAt
+    rw [Nat.div_div_eq_div_mul, ← pow_add, show j-k+i = j-(k-i) by omega]
+
+  /- A single chain reaching depth D contributes D different prime vertices
+  among its first D levels, independently of the magnitude of its root. -/
+  have first_levels {n m j D : ℕ} (hr : m/10^j = n)
+      (hp : ∀ i < j, (m/10^i).Prime) (hd : D ≤ j) : D ≤ (window n D).ncard := by
+    classical
+    have ordered (k l : ℕ) (hlt : k < l) (hl : l ≤ D) : ancestorAt m j k < ancestorAt m j l := by
+      have hp' : (ancestorAt m j l).Prime := hp (j-l) (by omega)
+      have pbig : 10 ≤ 10^(l-k) := by
+        simpa using (Nat.pow_le_pow_right (by decide : 0 < 10) (by omega : 1 ≤ l-k))
+      have e : ancestorAt m j l / 10^(l-k) = ancestorAt m j k := by
+        rw [cut m j l (l-k) (by omega) (by omega), show l-(l-k) = k by omega]
+      rw [← e]
+      exact Nat.div_lt_self hp'.pos (by omega)
+    have inj : Set.InjOn (ancestorAt m j) (Finset.Icc 1 D : Set ℕ) := by
+      intro k hk l hl e
+      have hk' := (Finset.mem_Icc.mp hk).2
+      have hl' := (Finset.mem_Icc.mp hl).2
+      rcases lt_trichotomy k l with h | h | h
+      · exact ((ordered k l h hl').ne e).elim
+      · exact h
+      · exact ((ordered l k h hk').ne e.symm).elim
+    let S := (Finset.Icc 1 D).image (ancestorAt m j)
+    have count : S.card = D := by
+      dsimp only [S]
+      rw [Finset.card_image_of_injOn inj]
+      simp
+    have sub : (S : Set ℕ) ⊆ window n D := by
+      intro x hx
+      obtain ⟨k,hk,rfl⟩ := Finset.mem_image.mp hx
+      obtain ⟨lo,hi⟩ := Finset.mem_Icc.mp hk
+      refine ⟨k,lo,hi,?_,?_⟩
+      · calc
+          ancestorAt m j k / 10^k = ancestorAt m j 0 := by simpa using cut m j k k (by omega) le_rfl
+          _ = n := by simpa [ancestorAt] using hr
+      · intro i h
+        change (m/10^(j-k)/10^i).Prime
+        rw [Nat.div_div_eq_div_mul, ← pow_add]
+        exact hp ((j-k)+i) (by omega)
+    simpa only [Set.ncard_coe_finset, count] using Set.ncard_le_ncard sub (window_finite n D)
+
+  have sub : window n (C+1) ⊆ {m | IsDesc n m} := by
+    rintro m ⟨j,hj,_,hr,hp⟩
+    exact ⟨j,hj,hr,hp⟩
+  have finite := window_finite n (C+1)
+  change (window n (C+1)).ncard ≤ C at h
+  have eq : {m | IsDesc n m} = window n (C+1) := by
+    apply Set.Subset.antisymm _ sub
+    rintro m ⟨j,hj,hr,hp⟩
+    have d : j ≤ C := by
+      by_contra! tooDeep
+      have count := first_levels hr hp (D := C+1) (by omega)
+      omega
+    exact ⟨j,hj,by omega,hr,hp⟩
+  change ({m | IsDesc n m} : Set ℕ).encard ≤ C
   rw [eq, ← finite.cast_ncard_eq]
-  exact_mod_cast count n positive ht
+  exact_mod_cast h
+
+/-- The only unresolved cap concerns a finite search through 84 levels at
+each positive root outside the classical right-truncatable tree. -/
+def H1 : Prop := ∀ n : ℕ, 0 < n → ¬ IsDesc 0 n →
+  Set.ncard {m : ℕ | ∃ j : ℕ, 1 ≤ j ∧ j ≤ 84 ∧ m/10^j = n ∧
+    ∀ i < j, (m/10^i).Prime} ≤ 83
+
+/-- Each occupied ten-integer block contains an immediate prime child. -/
+def H2 : Prop := ∀ N : ℕ, 1 ≤ N →
+  Set.ncard {k : ℕ | k ≤ N ∧ a k ≠ 0} ≤ Nat.primeCounting (20*N)
+
+theorem main : H1 → H2 → type_of% @OMA.S_oeis_a346979.main := by
+  intro short occupied
+  refine ⟨?_, density_of_occupied occupied⟩
+  intro n
+  by_cases hn : n = 0
+  · simpa only [hn] using root_zero_bound
+  by_cases ht : IsDesc 0 n
+  · have sub : {m | IsDesc n m} ⊆ {m | IsDesc 0 m} := fun _ hm => desc_trans ht hm
+    exact (Set.encard_mono sub).trans root_zero_bound
+  exact cap_of_window n 83 (short n (Nat.pos_of_ne_zero hn) ht)
 
 end OMA.R_oeis_a346979_R1
