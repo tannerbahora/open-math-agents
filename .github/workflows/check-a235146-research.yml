@@ -55,7 +55,7 @@ jobs:
           sources = pathlib.Path("../research/oeis-a235146/lean")
           reports = pathlib.Path("../diagnostics")
           reports.mkdir(exist_ok=True)
-          for name in ["Combined", "BoundedCofactors"]:
+          for name in ["Combined"]:
               draft = pathlib.Path(name + ".lean")
               content = (sources / draft.name).read_text()
               if name == "Combined":

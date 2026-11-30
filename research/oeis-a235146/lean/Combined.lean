@@ -424,7 +424,7 @@ theorem in_frontier_of_bad (d : ℕ) : ∀ {bound p : ℕ}, p.Prime → p ≤ bo
     have hgt := hp.two_le
     apply mem_unstableSeeds_of hle (by omega) hp
     rw [reverseBits_eq]
-    simpa only [transform_prime hp, if_neg hn] using hc
+    simpa only [transform_prime hp, if_neg hn, OMA.S_oeis_a235146.revbits] using hc
   | succ d ih =>
     intro bound p hp hle bad
     obtain ⟨hc, q, hq, hdvd, hbad⟩ := descend_bad hp bad
@@ -455,6 +455,7 @@ theorem all_small_prime_returns (p : ℕ) (hp : p.Prime) (hlt : p < 133819379) :
     A235027^[10] p = A235027^[8] p := by
   by_contra bad
   have hm := in_frontier_of_bad 8 (bound := 133819378) hp (by omega) bad
+  change p ∈ A235146Certificate.frontier 9 133819378 at hm
   simpa only [frontier_nine_below, List.not_mem_nil] using hm
 
 end Record235146

@@ -1,0 +1,73 @@
+name: Collect sparse exponent diagnostics
+on:
+  push:
+    branches: [check-oeis-a235146-lean]
+    paths:
+      - research/oeis-a235146/lean/Erdos406Compact.lean
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: erdos406-compact-diagnostics
+  cancel-in-progress: true
+jobs:
+  pinned-lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            research/oeis-a235146/lean
+            research/oeis-a235146/statement
+      - uses: actions/checkout@v4
+        with:
+          repository: google-deepmind/formal-conjectures
+          ref: 9097e2f90e66d2f6244209cb1c07f7120d17ec53
+          path: fc
+          persist-credentials: false
+      - name: Install the pinned Lean and Mathlib environment
+        working-directory: fc
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --retry 3 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/lake" exe cache get
+      - name: Collect the compiler output for the working drafts
+        working-directory: fc
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          import pathlib
+          import subprocess
+
+          sources = pathlib.Path("../research/oeis-a235146/lean")
+          reports = pathlib.Path("../diagnostics")
+          reports.mkdir(exist_ok=True)
+          for name in ["Erdos406Compact"]:
+              draft = pathlib.Path(name + ".lean")
+              content = (sources / draft.name).read_text()
+              if name == "Erdos406Compact":
+                  content += "\n#print axioms OMA.solution\n"
+              draft.write_text(content)
+              run = subprocess.run(["lake", "env", "lean", str(draft)], stdout=subprocess.PIPE,
+                                   stderr=subprocess.STDOUT, text=True)
+              print(f"::group::{name} compiler output", flush=True)
+              print(run.stdout, flush=True)
+              print("::endgroup::", flush=True)
+              (reports / (name + ".log")).write_text(run.stdout)
+              outcome = "compiled" if run.returncode == 0 else f"needs edits (compiler exit {run.returncode})"
+              print(f"{name} {outcome}", flush=True)
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+                  print(f"- **{name}** {outcome}.", file=summary)
+          PY
+      - name: Save compiler reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: sparse-exponent-compiler-report
+          path: diagnostics/
+          if-no-files-found: error
