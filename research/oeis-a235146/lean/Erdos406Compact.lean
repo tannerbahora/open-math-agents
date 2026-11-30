@@ -26,7 +26,7 @@ lemma weight_rec (n : ℕ) : weight n = cost (n%3) + weight (n/3) := by
 
 lemma weight_split (n k : ℕ) : weight n = weight (n%3^k) + weight (n/3^k) := by
   induction k generalizing n with
-  | zero => simp [weight]
+  | zero => simp [weight, Nat.mod_one]
   | succ k ih =>
     have full := weight_rec n
     have low := weight_rec (n % (3 * 3^k))
@@ -298,16 +298,22 @@ theorem sparse_six (m : ℕ) (hm : weight m ≤ 6) (hg : Nat.digits 3 (4^m) ⊆ 
     m=0 ∨ m=1 ∨ m=4 := by
   obtain ⟨co,c0,c1,c4⟩ := certificate_six
   have all r (h : exceptions r) : linearCheck 6 48 r = true := by
-    rcases h with rfl | rfl | rfl <;> assumption
+    rcases h with rfl | rfl | rfl
+    · exact c0
+    · exact c1
+    · exact c4
   have ordinary (m : ℕ) (hw : weight m ≤ 6) : exceptions (m%3^48) ∨ Hit (4^m) := by
     have upto (b : ℕ) (hb : b ≤ 12) : exceptions (m%3^(4*b)) ∨ Hit (4^m) := by
       induction b with
-      | zero => exact Or.inl (by simp [exceptions])
+      | zero => exact Or.inl (by simp [exceptions, Nat.mod_one])
       | succ b ih =>
         rcases ih (by omega) with low | done
         · obtain ⟨h0,h1,h4⟩ := co b (by omega)
           have h : slice b (m%3^(4*b)) = true := by
-            rcases low with h | h | h <;> rw [h] <;> assumption
+            rcases low with h | h | h <;> rw [h]
+            · exact h0
+            · exact h1
+            · exact h4
           rw [slice, if_pos (Nat.mod_lt _ (by positivity))] at h
           exact ordinary_sound 6 (4*b) (4*(b+1)) (4*b+55) m hw h
         · exact Or.inr done

@@ -2,6 +2,9 @@ name: Collect draft Lean diagnostics
 on:
   push:
     branches: [check-oeis-a235146-lean]
+    paths:
+      - research/oeis-a235146/lean/Combined.lean
+      - research/oeis-a235146/statement/oeis-a235146.lean
 permissions:
   contents: read
   actions: read
