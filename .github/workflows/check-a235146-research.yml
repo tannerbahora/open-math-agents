@@ -1,0 +1,58 @@
+name: Check A235146 research lemmas
+on:
+  push:
+    branches: [check-oeis-a235146-lean]
+permissions:
+  contents: read
+concurrency:
+  group: a235146-research-check
+  cancel-in-progress: true
+jobs:
+  pinned-lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            research/oeis-a235146/lean
+            statements
+      - uses: actions/checkout@v4
+        with:
+          repository: google-deepmind/formal-conjectures
+          ref: 9097e2f90e66d2f6244209cb1c07f7120d17ec53
+          path: fc
+          persist-credentials: false
+      - name: Install the pinned Lean and Mathlib environment
+        working-directory: fc
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --retry 3 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/lake" exe cache get
+      - name: Build the catalogue statement
+        working-directory: fc
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p OMAStatements
+          cp ../statements/oeis-a235146.lean OMAStatements/S_oeis_a235146.lean
+          printf '\n[[lean_lib]]\nname = "OMAStatements"\nglobs = ["OMAStatements.+"]\n' >> lakefile.toml
+          lake build OMAStatements.S_oeis_a235146
+      - name: Check the separate mathematical lemmas
+        working-directory: fc
+        shell: bash
+        run: |
+          set -u
+          failure=0
+          for source in ../research/oeis-a235146/lean/*.lean; do
+            module=$(basename "$source")
+            cp "$source" "$module"
+            echo "::group::$module"
+            lake env lean "$module" || failure=1
+            echo "::endgroup::"
+          done
+          exit "$failure"
