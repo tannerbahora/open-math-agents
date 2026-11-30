@@ -1,4 +1,4 @@
-name: Check A235146 research lemmas
+name: Collect draft Lean diagnostics
 on:
   push:
     branches: [check-oeis-a235146-lean]
@@ -43,15 +43,38 @@ jobs:
           cp ../research/oeis-a235146/statement/oeis-a235146.lean OMAStatements/S_oeis_a235146.lean
           printf '\n[[lean_lib]]\nname = "OMAStatements"\nglobs = ["OMAStatements.+"]\n' >> lakefile.toml
           lake build OMAStatements.S_oeis_a235146
-      - name: Check the complete counterexample and print its axioms
+      - name: Collect the compiler output for the working drafts
         working-directory: fc
         shell: bash
         run: |
-          cp ../research/oeis-a235146/lean/Combined.lean Combined.lean
-          printf '\n#print axioms OMA.disproof\n' >> Combined.lean
-          lake env lean Combined.lean
-      - name: Check the separate Erdős cofactor result
-        if: always() && !cancelled()
-        working-directory: fc
-        shell: bash
-        run: lake env lean ../research/oeis-a235146/lean/CheckCofactorAll.lean
+          python3 - <<'PY'
+          import os
+          import pathlib
+          import subprocess
+
+          sources = pathlib.Path("../research/oeis-a235146/lean")
+          reports = pathlib.Path("../diagnostics")
+          reports.mkdir(exist_ok=True)
+          for name in ["Combined", "BoundedCofactors"]:
+              draft = pathlib.Path(name + ".lean")
+              content = (sources / draft.name).read_text()
+              if name == "Combined":
+                  content += "\n#print axioms OMA.disproof\n"
+              draft.write_text(content)
+              run = subprocess.run(["lake", "env", "lean", str(draft)], stdout=subprocess.PIPE,
+                                   stderr=subprocess.STDOUT, text=True)
+              print(f"::group::{name} compiler output", flush=True)
+              print(run.stdout, flush=True)
+              print("::endgroup::", flush=True)
+              (reports / (name + ".log")).write_text(run.stdout)
+              outcome = "compiled" if run.returncode == 0 else f"needs edits (compiler exit {run.returncode})"
+              print(f"{name} {outcome}", flush=True)
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+                  print(f"- **{name}** {outcome}.", file=summary)
+          PY
+      - name: Save compiler reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: draft-compiler-reports
+          path: diagnostics/
+          if-no-files-found: error

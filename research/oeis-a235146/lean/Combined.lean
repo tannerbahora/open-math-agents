@@ -216,7 +216,7 @@ theorem ofDigits_reverse_mod_three (ds : List ℕ) :
   | nil => simp
   | cons d ds ih =>
     rw [Nat.ofDigits_reverse_cons, Nat.ofDigits_cons, List.length_cons, pow_succ]
-    push_cast
+    simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
     rw [add_mul, ih]
     have hfour : (4 : ZMod 3) = 1 := by decide
     linear_combination ((2 : ZMod 3)^ds.length * ((Nat.ofDigits 2 ds : ℕ) : ZMod 3)) * hfour.symm
@@ -412,10 +412,10 @@ private theorem not_two_of_composite_image {p : ℕ} (hp : p.Prime)
     (hc : ¬ (A235027 p).Prime) : p ≠ 2 := by
   rintro rfl
   apply hc
-  simpa only [transform_prime Nat.prime_two, if_pos rfl] using Nat.prime_two
+  simpa [transform_prime Nat.prime_two] using Nat.prime_two
 
 theorem in_frontier_of_bad (d : ℕ) : ∀ {bound p : ℕ}, p.Prime → p ≤ bound →
-    A235027^[d+2] p ≠ A235027^[d] p → p ∈ frontier (d+1) bound := by
+    A235027^[d+2] p ≠ A235027^[d] p → p ∈ A235146Certificate.frontier (d+1) bound := by
   induction d with
   | zero =>
     intro bound p hp hle bad
@@ -487,10 +487,10 @@ private theorem noDivisorBlock_sound (n : ℕ) : ∀ t a m : ℕ,
     · exact ih a m h.1 lo hm
     · exact ih (a + 2^t) m h.2 (by omega) (by omega)
 
-private theorem prime_of_block {p t : ℕ} (hp : 2 ≤ p) (hr : Nat.sqrt p < 2 + 2^t)
+private theorem prime_of_block {p t : ℕ} (hp : 2 ≤ p) (hr : p < (2 + 2^t) * (2 + 2^t))
     (hc : noDivisorBlock p 2 t = true) : p.Prime :=
   Nat.prime_def_le_sqrt.mpr ⟨hp, fun m hlo hhi =>
-    noDivisorBlock_sound p t 2 m hc hlo (lt_of_le_of_lt hhi hr)⟩
+    noDivisorBlock_sound p t 2 m hc hlo (lt_of_le_of_lt hhi (Nat.sqrt_lt.mpr hr))⟩
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 10000000 in
